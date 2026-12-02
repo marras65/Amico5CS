@@ -1,0 +1,169 @@
+/* ==========================================================================
+   AMICO 5 CREATIVE SUITE — MASTER DESIGN TOKENS (v1.0)
+   Doppia Unità Visuale:
+   - [data-ui-mode="child"]  -> BeOS R5 / Haiku Autentico (Apple Chicago)
+   - [data-ui-mode="adult"]  -> PubCoder / Resolve Workstation Dark (Sans UI)
+   ========================================================================== */
+
+:root {
+  /* Griglia Architetturale Invariante su tutti i 7 moduli */
+  --am-header-height: 52px;
+  --am-subbar-height: 40px;
+  --am-dock-height: 48px;
+  --am-rail-child-width: 78px;
+  --am-rail-adult-width: 264px;
+
+  /* Colori Semantici Universali (Barra Superiore & Stati) */
+  --am-sem-open: #D93829;         /* Rosso BeOS — APRI */
+  --am-sem-open-hover: #E64839;
+  --am-sem-save: #2563EB;         /* Blu — SALVA */
+  --am-sem-save-hover: #3B82F6;
+  --am-sem-send: #0EA5E9;         /* Azzurro — INVIA AD AMICO */
+  --am-sem-send-hover: #38BDF8;
+  --am-sem-guide: #F97316;        /* Arancione — CREAZIONE GUIDATA */
+  --am-sem-guide-hover: #FB923C;
+
+  --am-sem-success: #16A34A;
+  --am-sem-warning: #EAB308;
+  --am-sem-danger: #DC2626;
+  --am-sem-rec: #E11D48;
+
+  /* Default iniziale: Modalità Bambino (BeOS R5) */
+  --am-bg-desktop: #336698;
+  --am-bg-stage-surround: #2B5680;
+  --am-bg-panel: #D8D8D8;
+  --am-bg-panel-alt: #C8C8C8;
+  --am-bg-control: #E8E8E8;
+  --am-bg-control-hover: #F5F5F5;
+  --am-bg-control-active: #BDBDBD;
+  --am-bg-input: #FFFFFF;
+
+  /* Linguetta Gialla BeOS & Accenti */
+  --am-tab-accent: #FFD800;
+  --am-tab-accent-light: #FFF394;
+  --am-tab-accent-dark: #8A7300;
+  --am-selection-bg: #336698;
+  --am-selection-fg: #FFFFFF;
+
+  /* Bordi & Rilievi 3D BeOS (Bevel Classico) */
+  --am-border-outer: #4A4A4A;
+  --am-bevel-light: #FFFFFF;
+  --am-bevel-dark: #787878;
+  --am-radius-panel: 0px;
+  --am-radius-control: 0px;
+  --am-shadow-window: 3px 3px 0px rgba(0, 0, 0, 0.35);
+
+  /* Tipografia Bambino (Chicago Bitmap Crisp) */
+  --am-font-family: 'Chicago', 'Geneva', 'Charcoal', sans-serif;
+  --am-font-mono: 'Monaco', 'Courier New', monospace;
+  --am-font-smoothing: none;
+  --am-font-size-xs: 12px;
+  --am-font-size-sm: 12px;
+  --am-font-size-base: 14px;
+  --am-font-size-lg: 16px;
+  --am-font-size-xl: 24px;
+
+  /* Testi */
+  --am-text-primary: #111111;
+  --am-text-secondary: #3F3F3F;
+  --am-text-muted: #666666;
+  --am-text-inverse: #FFFFFF;
+
+  /* Dimensioni Icone */
+  --am-icon-topbar-size: 26px;
+  --am-icon-tool-size: 28px;
+  --am-icon-sm-size: 20px;
+}
+
+/* ==========================================================================
+   BINARIO 1 ESPLICITO: UI BAMBINO (BeOS R5)
+   ========================================================================== */
+:root[data-ui-mode="child"],
+.theme-amico4like,
+.ui-mode-child {
+  --am-bg-desktop: #336698;
+  --am-bg-stage-surround: #2B5680;
+  --am-bg-panel: #D8D8D8;
+  --am-bg-panel-alt: #C8C8C8;
+  --am-bg-control: #E8E8E8;
+  --am-bg-control-hover: #F5F5F5;
+  --am-bg-control-active: #BDBDBD;
+  --am-bg-input: #FFFFFF;
+
+  --am-tab-accent: #FFD800;
+  --am-tab-accent-light: #FFF394;
+  --am-tab-accent-dark: #8A7300;
+  --am-selection-bg: #336698;
+  --am-selection-fg: #FFFFFF;
+
+  --am-border-outer: #4A4A4A;
+  --am-bevel-light: #FFFFFF;
+  --am-bevel-dark: #787878;
+  --am-radius-panel: 0px;
+  --am-radius-control: 0px;
+  --am-shadow-window: 3px 3px 0px rgba(0, 0, 0, 0.35);
+
+  --am-font-family: 'Chicago', 'Geneva', 'Charcoal', sans-serif;
+  --am-font-smoothing: none;
+  --am-font-size-xs: 12px;
+  --am-font-size-sm: 12px;
+  --am-font-size-base: 14px;
+  --am-font-size-lg: 16px;
+  --am-font-size-xl: 24px;
+
+  --am-text-primary: #111111;
+  --am-text-secondary: #3F3F3F;
+  --am-text-muted: #666666;
+  --am-text-inverse: #FFFFFF;
+
+  --am-icon-topbar-size: 26px;
+  --am-icon-tool-size: 28px;
+  --am-icon-sm-size: 20px;
+}
+
+/* ==========================================================================
+   BINARIO 2 ESPLICITO: UI ADULTO / DOCENTE (PubCoder / DaVinci Dark)
+   ========================================================================== */
+:root[data-ui-mode="adult"],
+.theme-pubcoderlike,
+.ui-mode-adult {
+  --am-bg-desktop: #181818;
+  --am-bg-stage-surround: #1E1E1E;
+  --am-bg-panel: #2B2B2B;
+  --am-bg-panel-alt: #232323;
+  --am-bg-control: #363636;
+  --am-bg-control-hover: #444444;
+  --am-bg-control-active: #2563EB;
+  --am-bg-input: #1A1A1A;
+
+  --am-tab-accent: #383838;
+  --am-tab-accent-light: #4A4A4A;
+  --am-tab-accent-dark: #141414;
+  --am-selection-bg: #2D74DA;
+  --am-selection-fg: #FFFFFF;
+
+  --am-border-outer: #454545;
+  --am-bevel-light: #454545;       /* Appiattisce i rilievi 3D in filetti 1px */
+  --am-bevel-dark: #454545;
+  --am-radius-panel: 2px;
+  --am-radius-control: 3px;
+  --am-shadow-window: 0 8px 24px rgba(0, 0, 0, 0.55);
+
+  /* Tipografia Docente: Chicago rigorosamente escluso */
+  --am-font-family: 'Segoe UI', 'Inter', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+  --am-font-smoothing: antialiased;
+  --am-font-size-xs: 10px;
+  --am-font-size-sm: 11px;
+  --am-font-size-base: 12px;
+  --am-font-size-lg: 13px;
+  --am-font-size-xl: 16px;
+
+  --am-text-primary: #E4E4E7;
+  --am-text-secondary: #A1A1AA;
+  --am-text-muted: #71717A;
+  --am-text-inverse: #FFFFFF;
+
+  --am-icon-topbar-size: 18px;
+  --am-icon-tool-size: 20px;
+  --am-icon-sm-size: 16px;
+}
