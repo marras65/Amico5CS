@@ -41,7 +41,7 @@
 *(Usando la tabella canonica di `_shared-ui/AUDIT-VISIVO-SUITE.md` §3.1 e importando da `@shared-ui/icons/beos/`)*
 - [x] **`[VA-06]` `amico5-suite` & `amico5-paint`:** Sostituire le emoji nei `<template>` (`ClassroomCatalog.vue`, `App.vue`, `GuidedTourOverlay.vue`, `VectorMagicModal.vue`).
 - [x] **`[VA-07]` `amico5-music`:** Sostituire le 55 emoji in `ChildSoundBrowser.vue`, `ChildChordStrips.vue`, `ChildBrickTimeline.vue` e barra principale con le icone BeOS (`REC.png`, `PLAY.png`, `STOP.png`, `LUCCHETTO_chiuso.png`, ecc.).
-- [ ] **`[VA-08]` `amico5-sound` & `amico5-map`:** Sostituire le emoji nei controlli principali Bambino e `TeleprompterOverlay.vue`.
+- [x] **`[VA-08]` `amico5-sound` & `amico5-map`:** Sostituire le emoji nei controlli principali Bambino e `TeleprompterOverlay.vue`.
 - [ ] **`[VA-09]` `amico5-editor` & `amico5-motion` (UI Bambino):** Sostituire le emoji in `FloatingComandi.vue`, `BookIconPickerModal.vue`, `SceneKidDock.vue`, `ScrollyKidDock.vue`.
 
 ---
