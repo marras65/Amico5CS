@@ -1,0 +1,366 @@
+/* ==========================================================================
+   AMICO 5 CREATIVE SUITE — PRIMITIVE UI & CONTROLLI CONDIVISI
+   ========================================================================== */
+
+.am-app-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: var(--am-bg-desktop);
+  color: var(--am-text-primary);
+  font-family: var(--am-font-family);
+  font-size: var(--am-font-size-base);
+  -webkit-font-smoothing: var(--am-font-smoothing);
+  user-select: none;
+}
+
+/* --------------------------------------------------------------------------
+   1. BARRA SUPERIORE UNIFICATA (52px su tutti i moduli)
+   -------------------------------------------------------------------------- */
+.am-topbar {
+  height: var(--am-header-height);
+  min-height: var(--am-header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 12px;
+  background-color: var(--am-bg-panel);
+  border-top: 1px solid var(--am-bevel-light);
+  border-bottom: 1px solid var(--am-border-outer);
+  z-index: 100;
+}
+
+.am-topbar-left,
+.am-topbar-center,
+.am-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.am-topbar-title {
+  font-size: var(--am-font-size-lg);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--am-text-primary);
+  white-space: nowrap;
+}
+
+/* Sub-Toolbar Contestuale (40px sotto l'header) */
+.am-subbar {
+  height: var(--am-subbar-height);
+  min-height: var(--am-subbar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  background-color: var(--am-bg-panel-alt);
+  border-top: 1px solid var(--am-bevel-light);
+  border-bottom: 1px solid var(--am-border-outer);
+  z-index: 90;
+}
+
+/* [VA-03] Barre superiori Bambino — gap tattile 8px e testo scuro su pannelli chiari */
+:root[data-ui-mode="child"] .am-topbar,
+:root[data-ui-mode="child"] .am-subbar,
+.theme-amico4like .am-topbar,
+.theme-amico4like .am-subbar,
+.ui-mode-child .am-topbar,
+.ui-mode-child .am-subbar {
+  gap: 8px;
+  color: #111111;
+}
+
+/* --------------------------------------------------------------------------
+   2. PULSANTI STANDARD (Bevel BeOS 3D in Child / Flat 1px in Adult)
+   -------------------------------------------------------------------------- */
+.am-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  background-color: var(--am-bg-control);
+  color: var(--am-text-primary);
+  font-family: var(--am-font-family);
+  font-size: var(--am-font-size-sm);
+  font-weight: 700;
+  line-height: 1;
+  border-radius: var(--am-radius-control);
+  border-top: 1px solid var(--am-bevel-light);
+  border-left: 1px solid var(--am-bevel-light);
+  border-right: 1px solid var(--am-bevel-dark);
+  border-bottom: 1px solid var(--am-bevel-dark);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.08s ease;
+}
+
+:root[data-ui-mode="adult"] .am-btn {
+  height: 28px;
+  padding: 0 10px;
+  font-weight: 600;
+}
+
+.am-btn:hover:not(:disabled) {
+  background-color: var(--am-bg-control-hover);
+}
+
+.am-btn:active:not(:disabled),
+.am-btn.is-active {
+  background-color: var(--am-bg-control-active);
+  border-top-color: var(--am-bevel-dark);
+  border-left-color: var(--am-bevel-dark);
+  border-right-color: var(--am-bevel-light);
+  border-bottom-color: var(--am-bevel-light);
+}
+
+:root[data-ui-mode="adult"] .am-btn.is-active {
+  background-color: var(--am-selection-bg);
+  color: var(--am-selection-fg);
+  border-color: var(--am-selection-bg);
+}
+
+.am-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Varianti Semantiche Barra Superiore (APRI / SALVA / INVIA AD AMICO / GUIDA) */
+.am-btn-open {
+  background-color: var(--am-sem-open);
+  color: #FFFFFF;
+}
+.am-btn-open:hover:not(:disabled) { background-color: var(--am-sem-open-hover); }
+
+.am-btn-save {
+  background-color: var(--am-sem-save);
+  color: #FFFFFF;
+}
+.am-btn-save:hover:not(:disabled) { background-color: var(--am-sem-save-hover); }
+
+.am-btn-send {
+  background-color: var(--am-sem-send);
+  color: #FFFFFF;
+}
+.am-btn-send:hover:not(:disabled) { background-color: var(--am-sem-send-hover); }
+
+.am-btn-guide {
+  background-color: var(--am-sem-guide);
+  color: #FFFFFF;
+}
+.am-btn-guide:hover:not(:disabled) { background-color: var(--am-sem-guide-hover); }
+
+:root[data-ui-mode="child"] .am-btn-open,
+:root[data-ui-mode="child"] .am-btn-save,
+:root[data-ui-mode="child"] .am-btn-send,
+:root[data-ui-mode="child"] .am-btn-guide {
+  border-top-color: rgba(255, 255, 255, 0.55);
+  border-left-color: rgba(255, 255, 255, 0.55);
+  border-right-color: rgba(0, 0, 0, 0.45);
+  border-bottom-color: rgba(0, 0, 0, 0.45);
+}
+
+/* --------------------------------------------------------------------------
+   2-bis. [VA-03] ERGONOMIA TATTILE UI BAMBINO (8-9 anni / LIM)
+   Target ≥40px, feedback BeOS, bevel invertito meccanico.
+   Nessuna modifica alla UI Adulto (Regola 0).
+   -------------------------------------------------------------------------- */
+
+/* Pulsanti Bambino — target tattile ≥40px, testo Chicago più leggibile */
+:root[data-ui-mode="child"] .am-btn,
+.theme-amico4like .am-btn,
+.ui-mode-child .am-btn {
+  min-height: 40px;
+  height: auto;
+  padding: 6px 14px;
+  gap: 8px;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  color: #111111;
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+/* Utility pulsante principale Bambino/LIM */
+:root[data-ui-mode="child"] .am-btn-lg,
+.theme-amico4like .am-btn-lg,
+.ui-mode-child .am-btn-lg {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 15px;
+}
+
+/* Hover Bambino — richiamo BeOS giallo (esclusi i pulsanti semantici) */
+:root[data-ui-mode="child"] .am-btn:hover:not(:disabled):not(.am-btn-open):not(.am-btn-save):not(.am-btn-send):not(.am-btn-guide),
+.theme-amico4like .am-btn:hover:not(:disabled):not(.am-btn-open):not(.am-btn-save):not(.am-btn-send):not(.am-btn-guide),
+.ui-mode-child .am-btn:hover:not(:disabled):not(.am-btn-open):not(.am-btn-save):not(.am-btn-send):not(.am-btn-guide) {
+  background-color: var(--am-tab-accent-light, #FFF394);
+  color: #111111;
+}
+
+/* Active / is-active Bambino — bevel invertito netto + traslazione meccanica 1px */
+:root[data-ui-mode="child"] .am-btn:active:not(:disabled):not(.am-btn-open):not(.am-btn-save):not(.am-btn-send):not(.am-btn-guide),
+:root[data-ui-mode="child"] .am-btn.is-active:not(.am-btn-open):not(.am-btn-save):not(.am-btn-send):not(.am-btn-guide),
+.theme-amico4like .am-btn:active:not(:disabled):not(.am-btn-open):not(.am-btn-save):not(.am-btn-send):not(.am-btn-guide),
+.theme-amico4like .am-btn.is-active:not(.am-btn-open):not(.am-btn-save):not(.am-btn-send):not(.am-btn-guide),
+.ui-mode-child .am-btn:active:not(:disabled):not(.am-btn-open):not(.am-btn-save):not(.am-btn-send):not(.am-btn-guide),
+.ui-mode-child .am-btn.is-active:not(.am-btn-open):not(.am-btn-save):not(.am-btn-send):not(.am-btn-guide) {
+  border-top-color: var(--am-bevel-dark);
+  border-left-color: var(--am-bevel-dark);
+  border-right-color: var(--am-bevel-light);
+  border-bottom-color: var(--am-bevel-light);
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+
+/* Stato selezionato persistente Bambino — sfondo giallo BeOS */
+:root[data-ui-mode="child"] .am-btn.is-active:not(.am-btn-open):not(.am-btn-save):not(.am-btn-send):not(.am-btn-guide),
+.theme-amico4like .am-btn.is-active:not(.am-btn-open):not(.am-btn-save):not(.am-btn-send):not(.am-btn-guide),
+.ui-mode-child .am-btn.is-active:not(.am-btn-open):not(.am-btn-save):not(.am-btn-send):not(.am-btn-guide) {
+  background-color: var(--am-tab-accent);
+  color: #111111;
+}
+
+/* Focus visibile accessibile Bambino */
+:root[data-ui-mode="child"] .am-btn:focus-visible,
+.theme-amico4like .am-btn:focus-visible,
+.ui-mode-child .am-btn:focus-visible {
+  outline: 1px dotted #111111;
+  outline-offset: -4px;
+}
+
+/* --------------------------------------------------------------------------
+   3. ICONE SCALABILI E NITIDE
+   -------------------------------------------------------------------------- */
+.am-icon-topbar {
+  width: var(--am-icon-topbar-size);
+  height: var(--am-icon-topbar-size);
+  object-fit: contain;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.am-icon-tool {
+  width: var(--am-icon-tool-size);
+  height: var(--am-icon-tool-size);
+  object-fit: contain;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.am-icon-sm {
+  width: var(--am-icon-sm-size);
+  height: var(--am-icon-sm-size);
+  object-fit: contain;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+:root[data-ui-mode="child"] .am-icon-topbar,
+:root[data-ui-mode="child"] .am-icon-tool,
+:root[data-ui-mode="child"] .am-icon-sm {
+  image-rendering: pixelated;
+}
+
+/* --------------------------------------------------------------------------
+   4. PANNELLI, FINESTRE & LINGUETTE BEOS / PUBCODER
+   -------------------------------------------------------------------------- */
+.am-panel {
+  background-color: var(--am-bg-panel);
+  border-radius: var(--am-radius-panel);
+  border-top: 1px solid var(--am-bevel-light);
+  border-left: 1px solid var(--am-bevel-light);
+  border-right: 1px solid var(--am-border-outer);
+  border-bottom: 1px solid var(--am-border-outer);
+}
+
+.am-window-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  background-color: var(--am-tab-accent);
+  color: var(--am-text-primary);
+  font-size: var(--am-font-size-sm);
+  font-weight: 700;
+  border-top: 1px solid var(--am-tab-accent-light);
+  border-left: 1px solid var(--am-tab-accent-light);
+  border-right: 1px solid var(--am-tab-accent-dark);
+  border-bottom: none;
+}
+
+/* [VA-03] Linguetta finestra BeOS — Bambino (più alta e leggibile su LIM) */
+:root[data-ui-mode="child"] .am-window-tab,
+.theme-amico4like .am-window-tab,
+.ui-mode-child .am-window-tab {
+  height: 28px;
+  padding: 0 12px;
+  background-color: #FFD800;
+  color: #111111;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  border-radius: 0px;
+}
+
+/* --------------------------------------------------------------------------
+   5. CONTROLLI ISPETTORE E FORM (Input, Select, Badge)
+   -------------------------------------------------------------------------- */
+.am-input,
+.am-select {
+  height: 26px;
+  padding: 0 7px;
+  background-color: var(--am-bg-input);
+  color: var(--am-text-primary);
+  font-family: var(--am-font-family);
+  font-size: var(--am-font-size-sm);
+  border-radius: var(--am-radius-control);
+  border-top: 1px solid var(--am-bevel-dark);
+  border-left: 1px solid var(--am-bevel-dark);
+  border-right: 1px solid var(--am-bevel-light);
+  border-bottom: 1px solid var(--am-bevel-light);
+}
+
+/* [VA-03] Input e Select Bambino — pavimento leggibilità Chicago (Regola 0 §3.2-bis) */
+:root[data-ui-mode="child"] .am-input,
+:root[data-ui-mode="child"] .am-select,
+.theme-amico4like .am-input,
+.theme-amico4like .am-select,
+.ui-mode-child .am-input,
+.ui-mode-child .am-select {
+  min-height: 36px;
+  height: auto;
+  padding: 4px 10px;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  border-width: 2px;
+  color: #111111;
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+.am-input:focus,
+.am-select:focus {
+  outline: 2px solid var(--am-selection-bg);
+  outline-offset: -1px;
+}
+
+.am-inspector-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+.am-inspector-label {
+  font-size: var(--am-font-size-sm);
+  color: var(--am-text-secondary);
+}
