@@ -34,7 +34,7 @@
 
 ### Fase 2: Ergonomia & Rifinitura "UI Bambino" nei CSS (`[VA-03]` – `[VA-05]`)
 - [x] **`[VA-03]` Potenziamento `_shared-ui/amico5-controls.css` (Target Tattili Bambino):** Garantire altezze minime generose (`min-height: 38px–44px` per pulsanti barra strumenti Bambino), spaziature nette (`gap: 8px`), contrasto testo `#111111` su pannelli `#D8D8D8` e tab `#FFD800`, stato `:active` meccanico netto.
-- [ ] **`[VA-04]` Audit & Pulizia CSS `amico5-editor` e `amico5-motion`:** Allineare `.amico-modal-titlebar` al gradient `#000080 → #1084D0` (`stile-ui-temi.md` §14 D2) e rimuovere override locali ridondanti che confliggono con `amico5-tokens.css`.
+- [x] **`[VA-04]` Audit & Pulizia CSS `amico5-editor` e `amico5-motion`:** Allineare `.amico-modal-titlebar` al gradient `#000080 → #1084D0` (`stile-ui-temi.md` §14 D2) e rimuovere override locali ridondanti che confliggono con `amico5-tokens.css`.
 - [ ] **`[VA-05]` Audit & Pulizia CSS `amico5-paint`, `amico5-sound`, `amico5-music`, `amico5-map`, `amico5-suite`:** Uniformare dimensioni pulsanti, barre strumenti e pannelli della *UI Bambino* alle classi `.am-*` di `_shared-ui`.
 
 ### Fase 3: Sostituzione Emoji → Icone BeOS Canoniche (`[VA-06]` – `[VA-09]`)
