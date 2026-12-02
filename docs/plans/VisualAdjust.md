@@ -1,74 +1,51 @@
 # PIANO OPERATIVO: VisualAdjust.md (Rifinitura Estetica e UX "UI Bambino")
 **Percorso target:** `/docs/plans/VisualAdjust.md`  
-**Stato:** Pronto per esecuzione parallela a Refactoring 3.1 (`[V31-G8] Ondata 3.1b`)  
-**Obiettivo:** Elevare la qualità visiva, la coerenza ergonomica e la finitura tattile di **AMICO 5 Creative Suite** a livello semi-pro, mantenendo rigorosamente l'identità **BeOS R5** per la *UI Bambino* e l'isolamento dalla *UI Adulto*.
+**Stato:** Allineato a `_shared-ui/` e `docs/stile-ui-temi.md` (Regola 0) — Parallelo a Refactoring 3.1 (`[V31-G8]`)  
+**Obiettivo:** Portare l'interfaccia di **AMICO 5 Creative Suite** (con focus prioritario sulla *UI Bambino*) a livello semi-pro, eliminando le emoji segnaposto, unificando il caricamento dei font condivisi e rifinendo ergonomia, spaziature e finitura BeOS R5 / Amico4Like senza interferire con Antigravity.
 
 ---
 
-## 1. Regole Auree di Isolamento (Zero Conflitti con Antigravity)
-Per lavorare in totale sicurezza mentre Antigravity opera sul refactoring strutturale:
-1. **Perimetro File Consentito:** Questo piano interviene **esclusivamente** su:
-   - Fogli di stile CSS dedicati ai temi (`*.css`, variabili `--beos-*`, fogli di stile UI Bambino).
-   - Asset grafici statici (`/assets/icons/`, `/assets/ui/`, sprite, cursori, timbri).
-   - File di configurazione layout puramente dichiarativi (se separati dalla logica `.js`/`.vue`).
-2. **Divieto di Modifica Logica:** Nessuna modifica a file `.js`, `.vue`, store, IPC Dynamic Link o parser `.amico`. Se un miglioramento visivo richiede un cambiamento nel DOM di un componente Vue, va annotato come **Ticket Post-3.1** in fondo a questo file.
-3. **Commit Atomici Dedicati:** Ogni intervento segue il prefisso `[VA-XX]` (es. `[VA-01] Uniformazione tab gialle BeOS`).
+## 1. Stato Reale Rilevato nell'Audit (`_shared-ui/`)
+1. **Alias `@shared-ui` e Token già agganciati:** Tutti e 7 i moduli importano già `@shared-ui/amico5-tokens.css` e `@shared-ui/amico5-controls.css` nei rispettivi `src/main.js` e mappano `@shared-ui` in `vite.config.js`.
+2. **Gap Font Condiviso (`amico5-fonts.css`):** Nessun `main.js` importa ancora `@shared-ui/amico5-fonts.css` (in particolare `amico5-suite` è completamente privo di `@font-face` per `ChicagoKare-Regular`).
+3. **Gap Iconografia (473 Emoji in `<template>` + 365 in `<script>`):** Molti pulsanti della *UI Bambino* usano ancora emoji invece delle icone BeOS isometriche già pronte in `_shared-ui/icons/beos/` (mappate in `_shared-ui/AUDIT-VISIVO-SUITE.md` §3).
+4. **Regola 0 (`docs/stile-ui-temi.md`):**
+   - **UI Bambino (`[data-ui-mode="child"]` / `.theme-amico4like`):** `border-radius: 0`, font `Chicago` (no antialiasing, pavimento leggibilità), bordi 3D bevel, linguette/hover giallo BeOS `#FFD800` / `#FFCC00`, bottoni grandi ben distanziati per LIM e mouse (8-9 anni).
+   - **UI Adulto (`[data-ui-mode="adult"]` / `.theme-pubcoderlike`):** Dark `#252526` / `#1E1E1E`, accento fucsia `#FF4A60`, font `Segoe UI` / `Inter` antialiased, angoli `4px`/`8px`.
+   - **Direttiva Icone:** Qualsiasi cambio di stile grafico delle icone esistenti va discusso prima; la sostituzione delle **emoji** con le icone BeOS canoniche di `_shared-ui/icons/beos/` è invece approvata e prioritaria.
 
 ---
 
-## 2. Stack Strumenti (No-Antigravity Workflow)
-- **Prototipazione Layout & Gerarchie:** **Google Stitch** (alimentato con screenshot dei moduli attuali per generare varianti pulite delle barre strumenti).
-- **Iconografia Isometrica & Asset UI:** **Affinity** (esportazione PNG/SVG a risoluzioni fisse: `16x16`, `24x24`, `32x32`, `64x64`).
-- **Automazione & Controllo Qualità Asset:** **PowerShell** (script locali per verifiche dimensioni, pulizia metadati, audit palette e controllo UTF-8 senza BOM).
-- **Scrittura & Refactoring CSS Isolato:** **LM Studio (Qwen2.5-Coder-14B-Instruct)** o **OpenCode** puntato esclusivamente sulle cartelle `/styles/` o `/themes/`.
+## 2. Regole Auree di Isolamento (Zero Conflitti con Antigravity)
+1. **Perimetro File Consentito:**
+   - Cartella `_shared-ui/` (`amico5-tokens.css`, `amico5-controls.css`, `amico5-fonts.css`, `icons/`).
+   - Fogli di stile CSS (`src/style.css`, `src/styles/*.css`, `src/assets/retro-fonts.css`).
+   - Markup `<template>` / attributi visivi nei componenti `.vue` **solo** per sostituire emoji con `<img>` BeOS o applicare classi `.am-*` (vietato toccare `<script>` logico, store Pinia, IPC o parser `.amico`).
+2. **Divieto di Rinomina Asset Esistenti:** Non rinominare i file PNG già presenti nelle cartelle locali `src/assets/icons/` dei moduli durante il Refactoring 3.1 (rimandato a Post-3.1). Usare gli import da `@shared-ui/icons/beos/...` per le nuove sostituzioni.
+3. **Commit Atomici:** Prefisso `[VA-XX]` + verifica UTF-8 senza BOM (`EF BB BF` assente).
 
 ---
 
-## 3. Specifiche Design System "UI Bambino" (BeOS R5 Semi-Pro)
+## 3. Roadmap Operativa a Micro-Mattoni (Eseguibile con Regia + DeepSeek)
 
-### A. Tavolozza Cromatica e Contrasto
-- **Tab Finestra BeOS:** Giallo primario `#FFCB00`, stato attivo/focus `#FFD800`, bordo superiore luce `#FFF099`, ombra inferiore `#B38E00`.
-- **Superfici Pannelli:** Grigio neutro caldo `#DCDCDC` (sfondo base), `#EFEFEF` (aree in rilievo), `#BDBDBD` (aree incassate / canvas frame).
-- **Regola Contrasto:** Tutti i testi su tab gialle o pannelli grigi devono usare nero pieno `#111111` (mai grigi chiari) per garantire leggibilità immediata sulla LIM in classe anche con luce ambientale forte.
+### Fase 1: Fondamenta Condivise (`[VA-01]` – `[VA-02]`)
+- [x] **`[VA-02]` Audit Asset & CSS:** Completato con `tools/audit-assets.ps1` + incrocio con `_shared-ui/AUDIT-VISIVO-SUITE.md`.
+- [ ] **`[VA-01]` Aggancio `@shared-ui/amico5-fonts.css` & Fix `amico5-suite`:** Importare `@shared-ui/amico5-fonts.css` nei `main.js` dei 7 moduli (a partire da `amico5-suite` che oggi non carica `Chicago`) e riallineare i fallback font in `retro-fonts.css` secondo `stile-ui-temi.md` §14 D1 (`Segoe UI` prima di `Inter` in Adulto).
 
-### B. Ergonomia per Bambini (8-9 anni / Terza Primaria)
-- **Target Tattile Minimo:** Ogni pulsante cliccabile nella *UI Bambino* deve avere un'area minima di **`40x40 px`** (ideale `44x44 px` per uso su LIM touch e mouse).
-- **Spaziatura (Gap):** Minimo `6px` tra due pulsanti adiacenti per evitare click accidentali (es. eliminare invece di salvare).
-- **Regola della Conferma Esplicita:** Nessuna azione distruttiva o di verifica esercizio avviene al semplice click/rilascio; mantenere sempre pulsanti dedicati ben visibili (es. `"Verifica Risposta"`, `"Svuota Foglio"`).
-- **Zero Anglicismi:** Etichette e tooltip in *UI Bambino* esclusivamente in italiano naturale e diretto.
+### Fase 2: Ergonomia & Rifinitura "UI Bambino" nei CSS (`[VA-03]` – `[VA-05]`)
+- [ ] **`[VA-03]` Potenziamento `_shared-ui/amico5-controls.css` (Target Tattili Bambino):** Garantire altezze minime generose (`min-height: 38px–44px` per pulsanti barra strumenti Bambino), spaziature nette (`gap: 8px`), contrasto testo `#111111` su pannelli `#D8D8D8` e tab `#FFD800`, stato `:active` meccanico netto.
+- [ ] **`[VA-04]` Audit & Pulizia CSS `amico5-editor` e `amico5-motion`:** Allineare `.amico-modal-titlebar` al gradient `#000080 → #1084D0` (`stile-ui-temi.md` §14 D2) e rimuovere override locali ridondanti che confliggono con `amico5-tokens.css`.
+- [ ] **`[VA-05]` Audit & Pulizia CSS `amico5-paint`, `amico5-sound`, `amico5-music`, `amico5-map`, `amico5-suite`:** Uniformare dimensioni pulsanti, barre strumenti e pannelli della *UI Bambino* alle classi `.am-*` di `_shared-ui`.
 
-### C. Trattamento Bordi (Bevel Tattile BeOS)
-Standardizzare tre classi CSS globali riutilizzabili su tutti e 7 i moduli:
-- `.beos-raised`: Bordo 2px con luce (`#FFFFFF`) in alto/sinistra e ombra (`#808080`) in basso/destra.
-- `.beos-sunken`: Bordo 2px invertito (ombra in alto/sinistra, luce in basso/destra) per aree di lavoro, timeline e input.
-- `.beos-pressed`: Stato `:active` con traslazione `translate(1px, 1px)` e inversione luce/ombra per feedback meccanico immediato.
-
----
-
-## 4. Roadmap Operativa a Micro-Mattoni (7 Moduli)
-
-### Fase 1: Token CSS Globali & Audit Asset (`[VA-01]` – `[VA-02]`)
-- [ ] **`[VA-01]` Creazione/Pulizia `beos-tokens.css`:** Centralizzare colori, raggi di curvatura (`0px` o max `2px` sulle tab), ombre bevel e font stack (Chicago / pixel-clean per intestazioni, sans-serif ad alta leggibilità per istruzioni brevi).
-- [ ] **`[VA-02]` Script PowerShell Audit Icone:** Eseguire uno script in `/tools/audit-assets.ps1` che scansioni tutte le cartelle `/assets/` dei 7 repository verificando dimensioni esatte, assenza di file corrotti e coerenza dei nomi.
-
-### Fase 2: Allineamento Moduli Creativi (`[VA-03]` – `[VA-06]`)
-- [ ] **`[VA-03]` `amico5-paint`:** Aumentare padding barra strumenti sinistra, migliorare distinzione visiva tra strumento attivo (incassato + bordo giallo) e inattivo, pulire griglia dei 96 timbri.
-- [ ] **`[VA-04]` `amico5-motion`:** Rendere più leggibili i fotogrammi chiave nella timeline semplificata; ingrandire i controlli Play/Stop/Loop con icone isometriche ad alto contrasto.
-- [ ] **`[VA-05]` `amico5-sound` & `amico5-music`:** Uniformare le tracce della *Noise Staff* e le strip degli accordi ispirate a GarageBand; differenziare cromaticamente le categorie sonore per riconoscimento a colpo d'occhio.
-- [ ] **`[VA-06]` `amico5-editor` & `amico5-map`:** Rifinire le cornici delle pagine del libro `.amico` e le icone personalizzabili delle copertine; migliorare la leggibilità dei nodi/percorsi in `Map`.
-
-### Fase 3: Shell & Schermata Principale (`[VA-07]`)
-- [ ] **`[VA-07]` `amico5-suite` (Launcher):** Rifinire il desktop BeOS d'ingresso con icone dei 7 moduli ben distanziate, effetto selezione nitido e finestra di benvenuto/progetti recenti immediata.
+### Fase 3: Sostituzione Emoji → Icone BeOS Canoniche (`[VA-06]` – `[VA-09]`)
+*(Usando la tabella canonica di `_shared-ui/AUDIT-VISIVO-SUITE.md` §3.1 e importando da `@shared-ui/icons/beos/`)*
+- [ ] **`[VA-06]` `amico5-suite` & `amico5-paint`:** Sostituire le emoji nei `<template>` (`ClassroomCatalog.vue`, `App.vue`, `GuidedTourOverlay.vue`, `VectorMagicModal.vue`).
+- [ ] **`[VA-07]` `amico5-music`:** Sostituire le 55 emoji in `ChildSoundBrowser.vue`, `ChildChordStrips.vue`, `ChildBrickTimeline.vue` e barra principale con le icone BeOS (`REC.png`, `PLAY.png`, `STOP.png`, `LUCCHETTO_chiuso.png`, ecc.).
+- [ ] **`[VA-08]` `amico5-sound` & `amico5-map`:** Sostituire le emoji nei controlli principali Bambino e `TeleprompterOverlay.vue`.
+- [ ] **`[VA-09]` `amico5-editor` & `amico5-motion` (UI Bambino):** Sostituire le emoji in `FloatingComandi.vue`, `BookIconPickerModal.vue`, `SceneKidDock.vue`, `ScrollyKidDock.vue`.
 
 ---
 
-## 5. Ticket Post-Refactoring 3.1 (Modifiche Strutturali Rimandate)
-*Annotare qui eventuali interventi che richiedono di toccare template `.vue` o logica `.js`, da sottoporre ad Antigravity solo a Ondata 3.1b conclusa:*
-- *(Esempio)* `[POST-3.1]` Aggiungere attributo `aria-label` e tooltip nativo BeOS su tutti i pulsanti icona privi di testo.
-
----
-
-## 6. Criteri di Verifica Finale ("Definition of Done")
-1. Apertura affiancata dei 7 moduli su risoluzione **1920x1080** (LIM di classe) e **1366x768** (notebook): nessuna barra tagliata o sovrapposta.
-2. Coerenza al 100% delle tab gialle (`#FFCB00` / `#FFD800`) e dei bordi bevel tra tutti i moduli.
-3. Nessun file `.js` o `.vue` modificato nei commit `[VA-XX]`.
+## 4. Ticket Rimandati a Post-Refactoring 3.1
+- `[POST-3.1-A]` Sostituzione array emoji negli `<script>` (`DrawToolsModal.vue`, `ChildBrickTimeline.vue`, ecc.) e dedup dei 251 file duplicati tra `editor` e `motion`.
+- `[POST-3.1-B]` Normalizzazione nomi file PNG legacy con spazi/maiuscole in `src/assets/icons/`.
