@@ -30,10 +30,10 @@
 
 ### Fase 1: Fondamenta Condivise (`[VA-01]` – `[VA-02]`)
 - [x] **`[VA-02]` Audit Asset & CSS:** Completato con `tools/audit-assets.ps1` + incrocio con `_shared-ui/AUDIT-VISIVO-SUITE.md`.
-- [ ] **`[VA-01]` Aggancio `@shared-ui/amico5-fonts.css` & Fix `amico5-suite`:** Importare `@shared-ui/amico5-fonts.css` nei `main.js` dei 7 moduli (a partire da `amico5-suite` che oggi non carica `Chicago`) e riallineare i fallback font in `retro-fonts.css` secondo `stile-ui-temi.md` §14 D1 (`Segoe UI` prima di `Inter` in Adulto).
+- [x] **`[VA-01]` Aggancio `@shared-ui/amico5-fonts.css` & Fix `amico5-suite`:** Importare `@shared-ui/amico5-fonts.css` nei `main.js` dei 7 moduli (a partire da `amico5-suite` che oggi non carica `Chicago`) e riallineare i fallback font in `retro-fonts.css` secondo `stile-ui-temi.md` §14 D1 (`Segoe UI` prima di `Inter` in Adulto).
 
 ### Fase 2: Ergonomia & Rifinitura "UI Bambino" nei CSS (`[VA-03]` – `[VA-05]`)
-- [ ] **`[VA-03]` Potenziamento `_shared-ui/amico5-controls.css` (Target Tattili Bambino):** Garantire altezze minime generose (`min-height: 38px–44px` per pulsanti barra strumenti Bambino), spaziature nette (`gap: 8px`), contrasto testo `#111111` su pannelli `#D8D8D8` e tab `#FFD800`, stato `:active` meccanico netto.
+- [x] **`[VA-03]` Potenziamento `_shared-ui/amico5-controls.css` (Target Tattili Bambino):** Garantire altezze minime generose (`min-height: 38px–44px` per pulsanti barra strumenti Bambino), spaziature nette (`gap: 8px`), contrasto testo `#111111` su pannelli `#D8D8D8` e tab `#FFD800`, stato `:active` meccanico netto.
 - [ ] **`[VA-04]` Audit & Pulizia CSS `amico5-editor` e `amico5-motion`:** Allineare `.amico-modal-titlebar` al gradient `#000080 → #1084D0` (`stile-ui-temi.md` §14 D2) e rimuovere override locali ridondanti che confliggono con `amico5-tokens.css`.
 - [ ] **`[VA-05]` Audit & Pulizia CSS `amico5-paint`, `amico5-sound`, `amico5-music`, `amico5-map`, `amico5-suite`:** Uniformare dimensioni pulsanti, barre strumenti e pannelli della *UI Bambino* alle classi `.am-*` di `_shared-ui`.
 
