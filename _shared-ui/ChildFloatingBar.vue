@@ -8,9 +8,10 @@
     role="toolbar"
     :aria-label="`${appTitle} — barra bambino`"
   >
-    <!-- Maniglia di trascinamento BeOS (⠿ + mini cubi Blu/Rosso/Giallo + appTitle) -->
+    <!-- Barra Titolo Superiore BeOS (100% senza testi: icona modulo a sinistra + pallino di stato a destra) -->
     <div
-      class="am-cfb-handle"
+      class="am-cfb-titlebar"
+      :class="isAuthorBar ? 'is-author-bar' : 'is-studio-bar'"
       role="button"
       tabindex="0"
       title="Trascina la barra"
@@ -18,50 +19,56 @@
       @pointerdown="onDragPointerDown"
       @keydown="onHandleKeydown"
     >
-      <span class="am-cfb-grip" aria-hidden="true">⠿</span>
-      <span class="am-cfb-cubes" aria-hidden="true">
-        <span class="am-cfb-cube am-cfb-cube-blue"></span>
-        <span class="am-cfb-cube am-cfb-cube-red"></span>
-        <span class="am-cfb-cube am-cfb-cube-yellow"></span>
-      </span>
-      <span class="am-cfb-title">{{ appTitle }}</span>
+      <img
+        :src="moduleHeaderIcon"
+        class="am-cfb-titlebar-icon"
+        width="18"
+        height="18"
+        alt=""
+      />
+      <span
+        class="am-cfb-status-dot"
+        :class="{ 'is-pulsing': hasActiveContext || hasActiveDrawer }"
+        :style="{ backgroundColor: statusDotColor }"
+        aria-hidden="true"
+      ></span>
     </div>
 
-    <!-- 4 Bottoni Universali UI Bambino (target 7-8 anni, min-height 38px, icone 20x20) -->
+    <!-- 4 Bottoni Quadrati BeOS (Solo Icona, Zero Testo, Zero Freccette) -->
     <div class="am-cfb-buttons">
-      <!-- 1. FILE -->
+      <!-- 1. Progetto / Salva (Floppy Disk BeOS) -->
       <button
         ref="fileBtnRef"
         type="button"
         class="am-cfb-btn"
         :class="{ 'is-open': openMenu === 'file' }"
         data-cfb-btn="file"
+        title="File e Progetto"
+        aria-label="File e Progetto"
         aria-haspopup="menu"
         :aria-expanded="openMenu === 'file'"
         @click="toggleMenu('file', fileBtnRef)"
       >
-        <img :src="iconFile" class="am-cfb-btn-icon" width="20" height="20" alt="" />
-        <span class="am-cfb-btn-label">FILE</span>
-        <span class="am-cfb-caret" aria-hidden="true">▾</span>
+        <img :src="iconFile" class="am-cfb-btn-icon" width="32" height="32" alt="" />
       </button>
 
-      <!-- 2. PAGINA / TELA / ASCOLTO / SCENA / LAVAGNA / MUSICA -->
+      <!-- 2. File / Pagine (Cartella con fogli BeOS) -->
       <button
         ref="pageBtnRef"
         type="button"
         class="am-cfb-btn"
         :class="{ 'is-open': openMenu === 'page', 'has-active-item': hasActivePageItem }"
         data-cfb-btn="page"
+        :title="pageLabel"
+        :aria-label="pageLabel"
         aria-haspopup="menu"
         :aria-expanded="openMenu === 'page'"
         @click="toggleMenu('page', pageBtnRef)"
       >
-        <img :src="iconPage" class="am-cfb-btn-icon" width="20" height="20" alt="" />
-        <span class="am-cfb-btn-label">{{ pageLabel }}</span>
-        <span class="am-cfb-caret" aria-hidden="true">▾</span>
+        <img :src="iconPage" class="am-cfb-btn-icon" width="32" height="32" alt="" />
       </button>
 
-      <!-- 3. STRUMENTI (+ Segnalibro Luminoso contestuale) -->
+      <!-- 3. Oggetti / Strumenti (3 Cubi colorati BeOS) -->
       <button
         ref="toolsBtnRef"
         type="button"
@@ -72,29 +79,32 @@
           'has-drawer': hasActiveDrawer,
         }"
         data-cfb-btn="tools"
+        :title="hasActiveContext ? `Strumenti (${activeContextLabel})` : 'Strumenti'"
+        :aria-label="hasActiveContext ? `Strumenti (${activeContextLabel})` : 'Strumenti'"
         aria-haspopup="menu"
         :aria-expanded="openMenu === 'tools'"
         @click="toggleMenu('tools', toolsBtnRef)"
       >
-        <img :src="iconTools" class="am-cfb-btn-icon" width="20" height="20" alt="" />
-        <span class="am-cfb-btn-label">STRUMENTI</span>
-        <span v-if="hasActiveContext" class="am-cfb-context-pill" data-cfb-context-pill>
-          • {{ activeContextLabel }}
-        </span>
-        <span v-else-if="hasActiveDrawer" class="am-cfb-drawer-dot" aria-hidden="true"></span>
-        <span class="am-cfb-caret" aria-hidden="true">▾</span>
+        <img :src="iconTools" class="am-cfb-btn-icon" width="32" height="32" alt="" />
+        <span
+          v-if="hasActiveContext || hasActiveDrawer"
+          class="am-cfb-corner-indicator"
+          :class="{ 'is-context': hasActiveContext }"
+          data-cfb-context-indicator
+          aria-hidden="true"
+        ></span>
       </button>
 
-      <!-- 4. ADULTO (bottone giallo BeOS fisso -> UI Pro) -->
+      <!-- 4. Passa ad Adulto / Info (Due omini arancioni con orbita BeOS) -->
       <button
         type="button"
         class="am-cfb-btn am-cfb-btn-adult"
         data-cfb-btn="adult"
         title="Passa alla modalità Adulto"
+        aria-label="Passa alla modalità Adulto"
         @click="onSwitchAdult"
       >
-        <img :src="iconAdult" class="am-cfb-btn-icon" width="20" height="20" alt="" />
-        <span class="am-cfb-btn-label">ADULTO</span>
+        <img :src="iconAdult" class="am-cfb-btn-icon" width="32" height="32" alt="" />
       </button>
     </div>
 
@@ -114,7 +124,7 @@
         class="am-cfb-dropdown-context-banner"
       >
         <span class="am-cfb-context-dot" aria-hidden="true"></span>
-        <span>Selezionato: {{ activeContextLabel }}</span>
+        <span>{{ activeContextLabel }}</span>
       </div>
 
       <!-- Pulsante rapido chiusura cassetto singolo aperto -->
@@ -181,10 +191,16 @@
 
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
-import iconFile from './icons/beos/topbar-file.svg';
-import iconPage from './icons/beos/topbar-page.svg';
-import iconTools from './icons/beos/topbar-objects.svg';
-import iconAdult from './icons/beos/topbar-adult.svg';
+import iconFile from './icons/beos/BeOS_Floppy-64X64.png';
+import iconPage from './icons/beos/BeOS_Documents_Folder_2_64X64.png';
+import iconTools from './icons/beos/BeOS_blocks-64X64.png';
+import iconAdult from './icons/beos/Be_MAB-64X64.png';
+import iconHeaderAuthor from './icons/beos/BeOS_Help_book_red-128X128.png';
+import iconHeaderPaint from './icons/beos/BeOS-Icons_Paint.png';
+import iconHeaderSound from './icons/beos/BeOS-Icons-Studio Editor.png';
+import iconHeaderMotion from './icons/beos/BeOS-Icons_Motion.png';
+import iconHeaderMap from './icons/beos/BeOS-Icons-MAP_Editor.png';
+import iconHeaderMusic from './icons/beos/Amico5-MusicStudio-BeOs-icon_196x196.png';
 
 const STAGE_ACTION_EVENT = 'amico:stage-action-start';
 const VIEWPORT_MARGIN = 8;
@@ -252,6 +268,32 @@ const dropdownCoords = ref({ left: 0, top: 0, maxHeight: 420 });
 
 let activeTriggerEl = null;
 let dragState = null;
+
+const normalizedModuleKey = computed(() => String(props.appTitle || 'AMICO').trim().toUpperCase());
+
+const isAuthorBar = computed(() =>
+  normalizedModuleKey.value === 'AUTHOR' || normalizedModuleKey.value === 'AMICO'
+);
+
+const moduleHeaderIcon = computed(() => {
+  const key = normalizedModuleKey.value;
+  if (key.includes('PAINT')) return iconHeaderPaint;
+  if (key.includes('SOUND')) return iconHeaderSound;
+  if (key.includes('MOTION')) return iconHeaderMotion;
+  if (key.includes('MAP')) return iconHeaderMap;
+  if (key.includes('MUSIC')) return iconHeaderMusic;
+  return iconHeaderAuthor;
+});
+
+const statusDotColor = computed(() => {
+  const key = normalizedModuleKey.value;
+  if (key.includes('PAINT')) return '#FF0000';
+  if (key.includes('SOUND')) return '#00FF00';
+  if (key.includes('MOTION')) return '#800080';
+  if (key.includes('MAP')) return '#0000FF';
+  if (key.includes('MUSIC')) return '#000000';
+  return '#FFD800';
+});
 
 function clampDockPosition(x, y, dockWidth, dockHeight, viewportWidth, viewportHeight, margin = VIEWPORT_MARGIN) {
   const safeW = Math.max(0, Number(dockWidth) || 0);
@@ -613,20 +655,18 @@ defineExpose({
   position: fixed;
   z-index: 1200;
   display: inline-flex;
-  align-items: stretch;
-  gap: 6px;
-  padding: 5px 6px;
-  background-color: var(--am-bg-panel, #D8D8D8);
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  background-color: #C0C0C0;
   color: var(--am-text-primary, #111111);
   font-family: var(--am-font-family, 'Chicago', 'Geneva', 'Charcoal', sans-serif);
   font-size: var(--am-font-size-base, 14px);
   -webkit-font-smoothing: var(--am-font-smoothing, none);
-  border: 1px solid var(--am-border-outer, #4A4A4A);
+  border: 2px solid;
+  border-color: #FFFFFF #5A5A5A #5A5A5A #FFFFFF;
   border-radius: var(--am-radius-panel, 0px);
-  box-shadow:
-    inset 1px 1px 0 var(--am-bevel-light, #FFFFFF),
-    inset -1px -1px 0 var(--am-bevel-dark, #787878),
-    var(--am-shadow-window, 3px 3px 0px rgba(0, 0, 0, 0.35));
+  box-shadow: var(--am-shadow-window, 3px 3px 0px rgba(0, 0, 0, 0.35));
   user-select: none;
   box-sizing: border-box;
   max-width: calc(100vw - 16px);
@@ -636,190 +676,127 @@ defineExpose({
   cursor: grabbing;
 }
 
-/* Maniglia di trascinamento BeOS */
-.am-cfb-handle {
-  display: inline-flex;
+/* Barra Titolo Superiore BeOS (100% senza testi) */
+.am-cfb-titlebar {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 38px;
-  padding: 0 9px 0 7px;
-  background-color: var(--am-bg-panel-alt, #C8C8C8);
-  border: 1px solid var(--am-border-outer, #4A4A4A);
-  box-shadow:
-    inset 1px 1px 0 var(--am-bevel-light, #FFFFFF),
-    inset -1px -1px 0 var(--am-bevel-dark, #787878);
+  justify-content: space-between;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid #3A3A3A;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45);
   cursor: grab;
   touch-action: none;
+}
+
+.am-cfb-titlebar:active {
+  cursor: grabbing;
+}
+
+.am-cfb-titlebar.is-author-bar {
+  background: linear-gradient(90deg, #000080 0%, #0066CC 100%);
+}
+
+.am-cfb-titlebar.is-studio-bar {
+  background: #FFD800;
+}
+
+.am-cfb-titlebar-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.am-cfb-status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid #1A1A1A;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.65);
   flex-shrink: 0;
 }
 
-.am-cfb-handle:active {
-  cursor: grabbing;
-  background-color: var(--am-bg-control-active, #BDBDBD);
+.am-cfb-status-dot.is-pulsing {
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.8),
+    0 0 6px rgba(255, 216, 0, 0.9);
 }
 
-.am-cfb-grip {
-  font-size: 16px;
-  line-height: 1;
-  color: var(--am-text-secondary, #3F3F3F);
-  letter-spacing: -1px;
-}
-
-.am-cfb-cubes {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.am-cfb-cube {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border: 1px solid #2A2A2A;
-  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.55);
-}
-
-.am-cfb-cube-blue {
-  background-color: var(--am-sem-save, #2563EB);
-}
-
-.am-cfb-cube-red {
-  background-color: var(--am-sem-open, #D93829);
-}
-
-.am-cfb-cube-yellow {
-  background-color: var(--am-tab-accent, #FFD800);
-}
-
-.am-cfb-title {
-  font-size: var(--am-font-size-sm, 12px);
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  color: var(--am-text-primary, #111111);
-  white-space: nowrap;
-  max-width: 112px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Gruppo 4 bottoni BeOS */
+/* 4 Bottoni Perfettamente Quadrati BeOS (Solo Icona, Zero Testo) */
 .am-cfb-buttons {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(4, 48px);
+  gap: 5px;
 }
 
 .am-cfb-btn {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  aspect-ratio: 1 / 1;
+  padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 0 12px;
-  background-color: var(--am-bg-control, #E8E8E8);
+  background-color: #C0C0C0;
   color: var(--am-text-primary, #111111);
-  font-family: inherit;
-  font-size: var(--am-font-size-base, 14px);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  white-space: nowrap;
-  border: 1px solid var(--am-border-outer, #4A4A4A);
+  border: 2px solid;
+  border-color: #FFFFFF #5A5A5A #5A5A5A #FFFFFF;
   border-radius: var(--am-radius-control, 0px);
   box-shadow:
-    inset 1px 1px 0 var(--am-bevel-light, #FFFFFF),
-    inset -1px -1px 0 var(--am-bevel-dark, #787878);
+    inset 1px 1px 0 #E6E6E6,
+    inset -1px -1px 0 #808080;
   cursor: pointer;
+  box-sizing: border-box;
 }
 
 .am-cfb-btn:hover {
-  background-color: var(--am-bg-control-hover, #F5F5F5);
+  background-color: #D2D2D2;
 }
 
 .am-cfb-btn:active,
 .am-cfb-btn.is-open {
-  background-color: var(--am-bg-control-active, #BDBDBD);
+  background-color: #A8A8A8;
+  border-color: #5A5A5A #FFFFFF #FFFFFF #5A5A5A;
   box-shadow:
-    inset 1px 1px 0 var(--am-bevel-dark, #787878),
-    inset -1px -1px 0 var(--am-bevel-light, #FFFFFF);
+    inset 1px 1px 0 #787878,
+    inset -1px -1px 0 #E6E6E6;
 }
 
 .am-cfb-btn:focus-visible,
-.am-cfb-handle:focus-visible,
+.am-cfb-titlebar:focus-visible,
 .am-cfb-item:focus-visible {
   outline: 2px solid var(--am-selection-bg, #336698);
   outline-offset: -2px;
 }
 
 .am-cfb-btn-icon {
-  width: var(--am-icon-sm-size, 20px);
-  height: var(--am-icon-sm-size, 20px);
+  width: 32px;
+  height: 32px;
   object-fit: contain;
   flex-shrink: 0;
   pointer-events: none;
 }
 
-.am-cfb-btn-label {
-  display: inline-block;
-}
-
-.am-cfb-caret {
-  font-size: 11px;
-  line-height: 1;
-  color: var(--am-text-secondary, #3F3F3F);
-  margin-left: -2px;
-}
-
-/* Segnalibro Luminoso BeOS su STRUMENTI */
 .am-cfb-btn-tools.has-context {
-  background-color: #EFEFD6;
-  border-color: var(--am-tab-accent-dark, #8A7300);
+  background-color: #DFDBB8;
 }
 
-.am-cfb-context-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 7px;
-  background-color: var(--am-tab-accent, #FFD800);
-  color: #111111;
-  font-size: var(--am-font-size-xs, 12px);
-  font-weight: 700;
-  border: 1px solid var(--am-tab-accent-dark, #8A7300);
-  box-shadow:
-    inset 1px 1px 0 var(--am-tab-accent-light, #FFF394),
-    0 0 6px rgba(255, 216, 0, 0.75);
-  max-width: 128px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.am-cfb-drawer-dot {
+.am-cfb-corner-indicator {
+  position: absolute;
+  top: 3px;
+  right: 3px;
   width: 8px;
   height: 8px;
+  border-radius: 50%;
   background-color: var(--am-selection-bg, #336698);
-  border: 1px solid #1E3A5F;
-  flex-shrink: 0;
+  border: 1px solid #1A1A1A;
 }
 
-/* 4° Bottone fisso ADULTO — Giallo BeOS autentico */
-.am-cfb-btn-adult {
-  background: #FFD800;
-  color: #111111;
-  border: 1px solid #B59900;
-  box-shadow:
-    inset 1px 1px 0 var(--am-tab-accent-light, #FFF394),
-    inset -1px -1px 0 var(--am-tab-accent-dark, #8A7300);
-}
-
-.am-cfb-btn-adult:hover {
-  background: #FFE340;
-}
-
-.am-cfb-btn-adult:active {
-  background: #E6C200;
-  box-shadow:
-    inset 1px 1px 0 var(--am-tab-accent-dark, #8A7300),
-    inset -1px -1px 0 var(--am-tab-accent-light, #FFF394);
+.am-cfb-corner-indicator.is-context {
+  background-color: #FFD800;
+  box-shadow: 0 0 5px rgba(255, 216, 0, 0.9);
 }
 
 /* Dropdown a singolo livello BeOS */

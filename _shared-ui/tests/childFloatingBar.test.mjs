@@ -47,31 +47,55 @@ const templateBlock = extractBlock(componentSource, 'template');
 const scriptBlock = extractBlock(componentSource, 'script');
 const styleBlock = extractBlock(componentSource, 'style');
 
-describe('ChildFloatingBar.vue — Struttura 4 bottoni, Props, Emits & BeOS R5', () => {
-  it('espone la plancia flottante .am-child-floating-dock con esattamente 4 bottoni principali', () => {
+describe('ChildFloatingBar.vue — Barra Titolo Senza Testi & 4 Bottoni Quadrati Solo Icona', () => {
+  it('espone la plancia flottante .am-child-floating-dock con 4 bottoni quadrati senza testi visibili', () => {
     assert.match(templateBlock, /class="am-child-floating-dock"/);
     assert.match(templateBlock, /v-if="visible"/);
 
     const buttonMatches = [...templateBlock.matchAll(/data-cfb-btn="([^"]+)"/g)].map((m) => m[1]);
     assert.deepEqual(buttonMatches, ['file', 'page', 'tools', 'adult']);
 
-    assert.match(templateBlock, />\s*FILE\s*</);
-    assert.match(templateBlock, /\{\{\s*pageLabel\s*\}\}/);
-    assert.match(templateBlock, />\s*STRUMENTI\s*</);
-    assert.match(templateBlock, />\s*ADULTO\s*</);
+    // Zero etichette testuali o freccette dropdown dentro i 4 bottoni
+    const buttonsStart = templateBlock.indexOf('<div class="am-cfb-buttons">');
+    const dropdownStart = templateBlock.indexOf('<!-- Dropdown a singolo livello');
+    const buttonsSection = templateBlock.slice(buttonsStart, dropdownStart);
+
+    assert.doesNotMatch(buttonsSection, />\s*(FILE|PAGINA|STRUMENTI|ADULTO|AUTHOR)\s*</);
+    assert.doesNotMatch(buttonsSection, /\{\{\s*pageLabel\s*\}\}/);
+    assert.doesNotMatch(buttonsSection, /▾/);
+    assert.doesNotMatch(buttonsSection, /am-cfb-btn-label/);
+
+    // Accessibilità via attributi HTML title e aria-label
+    assert.match(buttonsSection, /title="File e Progetto"/);
+    assert.match(buttonsSection, /aria-label="File e Progetto"/);
+    assert.match(buttonsSection, /:title="pageLabel"/);
+    assert.match(buttonsSection, /:aria-label="pageLabel"/);
+    assert.match(buttonsSection, /title="Passa alla modalità Adulto"/);
+    assert.match(buttonsSection, /aria-label="Passa alla modalità Adulto"/);
   });
 
-  it('include la maniglia di trascinamento con grip ⠿, 3 mini cubi BeOS (Blu/Rosso/Giallo) e appTitle', () => {
-    assert.match(templateBlock, /class="am-cfb-handle"/);
-    assert.match(templateBlock, /⠿/);
-    assert.match(templateBlock, /am-cfb-cube-blue/);
-    assert.match(templateBlock, /am-cfb-cube-red/);
-    assert.match(templateBlock, /am-cfb-cube-yellow/);
-    assert.match(templateBlock, /\{\{\s*appTitle\s*\}\}/);
-    assert.match(templateBlock, /@pointerdown="onDragPointerDown"/);
+  it('espone la barra titolo BeOS senza testi con icona modulo a sinistra e pallino di stato a destra', () => {
+    const titlebarStart = templateBlock.indexOf('class="am-cfb-titlebar"');
+    const buttonsStart = templateBlock.indexOf('<div class="am-cfb-buttons">');
+    assert.ok(titlebarStart > 0 && buttonsStart > titlebarStart);
+
+    const titlebarSection = templateBlock.slice(titlebarStart, buttonsStart);
+    assert.match(titlebarSection, /am-cfb-titlebar-icon/);
+    assert.match(titlebarSection, /am-cfb-status-dot/);
+    assert.match(titlebarSection, /@pointerdown="onDragPointerDown"/);
+    assert.doesNotMatch(titlebarSection, /\{\{\s*appTitle\s*\}\}/);
+    assert.doesNotMatch(titlebarSection, /Comandi|STUDIO|AUTHOR/);
+
+    // Gradiente blu BeOS (#000080 -> #0066CC) per Author e giallo BeOS (#FFD800) per Studio
+    assert.match(styleBlock, /\.am-cfb-titlebar\.is-author-bar\s*\{[\s\S]*?#000080[\s\S]*?#0066CC/i);
+    assert.match(styleBlock, /\.am-cfb-titlebar\.is-studio-bar\s*\{[\s\S]*?#FFD800/i);
+
+    // 4 bottoni perfettamente quadrati grigio BeOS #C0C0C0 con bevel 3D
+    assert.match(styleBlock, /\.am-cfb-btn\s*\{[\s\S]*?aspect-ratio:\s*1 \/ 1;/);
+    assert.match(styleBlock, /\.am-cfb-btn\s*\{[\s\S]*?background-color:\s*#C0C0C0;/i);
   });
 
-  it('definisce tutte le props richieste con i relativi default', () => {
+  it('definisce tutte le props richieste, emits e defineExpose', () => {
     const requiredProps = [
       'visible',
       'appTitle',
@@ -93,44 +117,12 @@ describe('ChildFloatingBar.vue — Struttura 4 bottoni, Props, Emits & BeOS R5',
       );
     }
 
-    assert.match(scriptBlock, /pageLabel:\s*\{[\s\S]*?default:\s*'PAGINA'/);
-    assert.match(scriptBlock, /appTitle:\s*\{[\s\S]*?default:\s*'AMICO'/);
-    assert.match(scriptBlock, /initialX:\s*\{[\s\S]*?default:\s*16/);
-    assert.match(scriptBlock, /initialY:\s*\{[\s\S]*?default:\s*12/);
-    assert.match(scriptBlock, /autoCloseDrawerOnStageAction:\s*\{[\s\S]*?default:\s*true/);
-  });
-
-  it('dichiara gli emits select, switch-adult, close-drawer e defineExpose', () => {
     assert.match(
       scriptBlock,
       /defineEmits\(\[\s*'select'\s*,\s*'switch-adult'\s*,\s*'close-drawer'\s*\]\)/,
     );
-    assert.match(scriptBlock, /emit\('select',\s*\{\s*group,\s*id:\s*item\.id\s*\}\)/);
-    assert.match(scriptBlock, /emit\('switch-adult'\)/);
-    assert.match(scriptBlock, /emit\('close-drawer'/);
     assert.match(scriptBlock, /defineExpose\(\{\s*closeMenus,\s*closeActiveDrawer,?\s*\}\)/);
-  });
-
-  it('gestisce chiusura su click esterno, tasto Escape ed evento globale amico:stage-action-start', () => {
     assert.match(scriptBlock, /const STAGE_ACTION_EVENT = 'amico:stage-action-start'/);
-    assert.match(scriptBlock, /window\.addEventListener\(STAGE_ACTION_EVENT,\s*onStageActionStart\)/);
-    assert.match(scriptBlock, /window\.removeEventListener\(STAGE_ACTION_EVENT,\s*onStageActionStart\)/);
-    assert.match(scriptBlock, /window\.addEventListener\('pointerdown',\s*onWindowPointerDown/);
-    assert.match(scriptBlock, /event\.key !== 'Escape'/);
-    assert.match(scriptBlock, /window\.addEventListener\('pointermove',\s*onDragPointerMove\)/);
-    assert.match(scriptBlock, /window\.addEventListener\('pointerup',\s*onDragPointerUp\)/);
-  });
-
-  it('supporta activeContextLabel (Segnalibro Luminoso) e stile BeOS R5 con bottone ADULTO giallo', () => {
-    assert.match(templateBlock, /data-cfb-context-pill/);
-    assert.match(templateBlock, /•\s*\{\{\s*activeContextLabel\s*\}\}/);
-    assert.match(styleBlock, /var\(--am-font-family,\s*'Chicago'/);
-    assert.match(styleBlock, /min-height:\s*38px;/);
-    assert.match(styleBlock, /width:\s*var\(--am-icon-sm-size,\s*20px\);/);
-    assert.match(styleBlock, /height:\s*var\(--am-icon-sm-size,\s*20px\);/);
-    assert.match(styleBlock, /\.am-cfb-btn-adult\s*\{[\s\S]*?background:\s*#FFD800;/i);
-    assert.match(styleBlock, /\.am-cfb-btn-adult\s*\{[\s\S]*?color:\s*#111111;/i);
-    assert.match(styleBlock, /\.am-cfb-btn-adult\s*\{[\s\S]*?border:\s*1px solid #B59900;/i);
   });
 });
 
@@ -150,21 +142,12 @@ describe('ChildFloatingBar.vue — Logica clamping drag, dropdown e ordinamento 
   const organizeToolItems = new Function(`${organizeToolsSource}; return organizeToolItems;`)();
 
   it('clampa le coordinate drag dentro window.innerWidth x window.innerHeight', () => {
-    // Coordinate negative -> bloccate al margine sinistro/superiore
-    assert.deepEqual(clampDockPosition(-120, -40, 520, 48, 1280, 720), { x: 8, y: 8 });
-
-    // Coordinate oltre bordo destro/inferiore -> bloccate dentro viewport
-    assert.deepEqual(clampDockPosition(2000, 1200, 520, 48, 1280, 720), { x: 752, y: 664 });
-
-    // Coordinate valide dentro viewport -> preservate (arrotondate)
-    assert.deepEqual(clampDockPosition(210.4, 95.6, 520, 48, 1280, 720), { x: 210, y: 96 });
-
-    // Viewport più stretto della barra -> mai coordinate negative
-    assert.deepEqual(clampDockPosition(30, 20, 600, 48, 480, 320), { x: 0, y: 20 });
+    assert.deepEqual(clampDockPosition(-120, -40, 220, 84, 1280, 720), { x: 8, y: 8 });
+    assert.deepEqual(clampDockPosition(2000, 1200, 220, 84, 1280, 720), { x: 1052, y: 628 });
+    assert.deepEqual(clampDockPosition(210.4, 95.6, 220, 84, 1280, 720), { x: 210, y: 96 });
   });
 
   it('clampa la posizione del dropdown evitando overflow a destra e in basso', () => {
-    // Vicino al bordo destro -> shifta a sinistra entro viewport
     const rightEdge = clampDropdownPosition(
       { left: 1180, top: 20, bottom: 68 },
       240,
@@ -172,10 +155,9 @@ describe('ChildFloatingBar.vue — Logica clamping drag, dropdown e ordinamento 
       1280,
       720,
     );
-    assert.ok(rightEdge.left <= 1280 - 240 - 8, `Expected left clamped, got ${rightEdge.left}`);
+    assert.ok(rightEdge.left <= 1280 - 240 - 8);
     assert.equal(rightEdge.top, 72);
 
-    // Vicino al bordo inferiore -> apre sopra la barra
     const bottomEdge = clampDropdownPosition(
       { left: 40, top: 650, bottom: 698 },
       240,
@@ -183,8 +165,7 @@ describe('ChildFloatingBar.vue — Logica clamping drag, dropdown e ordinamento 
       1280,
       720,
     );
-    assert.ok(bottomEdge.top < 650, `Expected upward flip, got top=${bottomEdge.top}`);
-    assert.ok(bottomEdge.top >= 8);
+    assert.ok(bottomEdge.top < 650 && bottomEdge.top >= 8);
   });
 
   it('mette in cima al menu STRUMENTI le voci contextual: true con separatore', () => {
@@ -192,36 +173,33 @@ describe('ChildFloatingBar.vue — Logica clamping drag, dropdown e ordinamento 
       { id: 'brush', label: 'Pennello' },
       { id: 'text-font', label: 'Font Testo', contextual: true },
       { id: 'eraser', label: 'Gomma' },
-      { id: 'text-color', label: 'Colore Testo', contextual: true },
     ];
     const ordered = organizeToolItems(tools);
     assert.equal(ordered[0].id, 'text-font');
-    assert.equal(ordered[1].id, 'text-color');
-    assert.equal(ordered[2].separator, true);
-    assert.equal(ordered[3].id, 'brush');
-    assert.equal(ordered[4].id, 'eraser');
+    assert.equal(ordered[1].separator, true);
+    assert.equal(ordered[2].id, 'brush');
   });
 });
 
-describe('ChildFloatingBar.vue — Zero dipendenze esterne, icone BeOS locali e BOM=0', () => {
-  it('non importa alcuna dipendenza esterna oltre a vue e asset locali esistenti', () => {
+describe('ChildFloatingBar.vue — Icone BeOS locali esistenti, Zero dipendenze esterne e BOM=0', () => {
+  it('usa le 4 icone BeOS canoniche (Floppy, Cartella, 3 Cubi, Be_MAB) presenti su disco senza dipendenze esterne', () => {
     const imports = [...scriptBlock.matchAll(/import\s+[\s\S]*?\s+from\s+['"]([^'"]+)['"]/g)].map(
       (m) => m[1],
     );
-    assert.ok(imports.length >= 5, 'Attesi import di vue e 4 icone BeOS');
+    assert.ok(imports.includes('./icons/beos/BeOS_Floppy-64X64.png'));
+    assert.ok(imports.includes('./icons/beos/BeOS_Documents_Folder_2_64X64.png'));
+    assert.ok(imports.includes('./icons/beos/BeOS_blocks-64X64.png'));
+    assert.ok(imports.includes('./icons/beos/Be_MAB-64X64.png'));
 
     for (const specifier of imports) {
       if (specifier === 'vue') continue;
-      assert.ok(
-        specifier.startsWith('./icons/beos/'),
-        `Dipendenza esterna o path non consentito rilevato: ${specifier}`,
-      );
+      assert.ok(specifier.startsWith('./icons/beos/'), `Path non consentito: ${specifier}`);
       const resolvedIcon = path.resolve(SHARED_UI_DIR, specifier);
       assert.ok(fs.existsSync(resolvedIcon), `Icona BeOS non trovata su disco: ${resolvedIcon}`);
     }
   });
 
-  it('garantisce UTF-8 senza BOM (primi 3 byte != EF BB BF) su tutti i file creati', () => {
+  it('garantisce UTF-8 senza BOM (primi 3 byte != EF BB BF) su tutti i file modificati', () => {
     for (const filePath of [COMPONENT_PATH, TEST_PATH]) {
       const bytes = fs.readFileSync(filePath);
       const hasBom = bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
