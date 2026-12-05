@@ -74,21 +74,37 @@ describe('ChildFloatingBar.vue — Barra Titolo Senza Testi & 4 Bottoni Quadrati
     assert.match(buttonsSection, /aria-label="Passa alla modalità Adulto"/);
   });
 
-  it('espone la barra titolo BeOS senza testi con icona modulo a sinistra e pallino di stato a destra', () => {
+  it('ripristina la barra titolo BeOS in font Chicago (Author blu sfumato / Studio giallo) con pallini di stato esatti', () => {
     const titlebarStart = templateBlock.indexOf('class="am-cfb-titlebar"');
     const buttonsStart = templateBlock.indexOf('<div class="am-cfb-buttons">');
     assert.ok(titlebarStart > 0 && buttonsStart > titlebarStart);
 
     const titlebarSection = templateBlock.slice(titlebarStart, buttonsStart);
     assert.match(titlebarSection, /am-cfb-titlebar-icon/);
+    assert.match(titlebarSection, /data-cfb-titlebar-text/);
+    assert.match(titlebarSection, /\{\{\s*resolvedTitlebarText\s*\}\}/);
+    assert.match(titlebarSection, /am-cfb-titlebar-studio-mod-icon/);
     assert.match(titlebarSection, /am-cfb-status-dot/);
     assert.match(titlebarSection, /@pointerdown="onDragPointerDown"/);
-    assert.doesNotMatch(titlebarSection, /\{\{\s*appTitle\s*\}\}/);
-    assert.doesNotMatch(titlebarSection, /Comandi|STUDIO|AUTHOR/);
 
-    // Gradiente blu BeOS (#000080 -> #0066CC) per Author e giallo BeOS (#FFD800) per Studio
-    assert.match(styleBlock, /\.am-cfb-titlebar\.is-author-bar\s*\{[\s\S]*?#000080[\s\S]*?#0066CC/i);
-    assert.match(styleBlock, /\.am-cfb-titlebar\.is-studio-bar\s*\{[\s\S]*?#FFD800/i);
+    // Titoli Chicago nitidi (font-synthesis: none)
+    assert.match(styleBlock, /\.am-cfb-titlebar\s*\{[\s\S]*?font-family:\s*'Chicago'/);
+    assert.match(styleBlock, /\.am-cfb-titlebar\s*\{[\s\S]*?font-synthesis:\s*none;/);
+
+    // Author blu sfumato (#000080 -> #0066CC) con testo bianco e fallback Comandi — Pag. 1 di 1
+    assert.match(styleBlock, /\.am-cfb-titlebar\.is-author-bar\s*\{[\s\S]*?#000080[\s\S]*?#0066CC[\s\S]*?color:\s*#FFFFFF;/i);
+    assert.match(scriptBlock, /return 'Comandi — Pag\. 1 di 1'/);
+
+    // Studio giallo BeOS (#FFD800) con titoli e colori pallino dedicati
+    assert.match(styleBlock, /\.am-cfb-titlebar\.is-studio-bar\s*\{[\s\S]*?background:\s*#FFD800;[\s\S]*?color:\s*#111111;/i);
+    for (const studioTitle of ['PAINT STUDIO', 'SOUND STUDIO', 'MOTION STUDIO', 'MAP STUDIO', 'MUSIC STUDIO']) {
+      assert.ok(scriptBlock.includes(`'${studioTitle}'`), `Titolo Studio mancante: ${studioTitle}`);
+    }
+    assert.match(scriptBlock, /key\.includes\('PAINT'\)\)\s*return '#FF0000'/);
+    assert.match(scriptBlock, /key\.includes\('SOUND'\)\)\s*return '#800080'/);
+    assert.match(scriptBlock, /key\.includes\('MOTION'\)\)\s*return '#000000'/);
+    assert.match(scriptBlock, /key\.includes\('MAP'\)\)\s*return '#0000FF'/);
+    assert.match(scriptBlock, /key\.includes\('MUSIC'\)\)\s*return '#00FF00'/);
 
     // 4 bottoni perfettamente quadrati grigio BeOS #C0C0C0 con bevel 3D
     assert.match(styleBlock, /\.am-cfb-btn\s*\{[\s\S]*?aspect-ratio:\s*1 \/ 1;/);

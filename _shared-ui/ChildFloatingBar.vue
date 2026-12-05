@@ -8,7 +8,7 @@
     role="toolbar"
     :aria-label="`${appTitle} — barra bambino`"
   >
-    <!-- Barra Titolo Superiore BeOS (100% senza testi: icona modulo a sinistra + pallino di stato a destra) -->
+    <!-- Barra Titolo Superiore BeOS (font Chicago nitido: Author blu sfumato / Studio giallo BeOS) -->
     <div
       class="am-cfb-titlebar"
       :class="isAuthorBar ? 'is-author-bar' : 'is-studio-bar'"
@@ -20,12 +20,27 @@
       @keydown="onHandleKeydown"
     >
       <img
+        v-if="isAuthorBar"
         :src="moduleHeaderIcon"
         class="am-cfb-titlebar-icon"
         width="18"
         height="18"
         alt=""
       />
+      <span v-else class="am-cfb-studio-left-icon" aria-hidden="true"></span>
+
+      <span class="am-cfb-titlebar-center">
+        <span class="am-cfb-titlebar-text" data-cfb-titlebar-text>{{ resolvedTitlebarText }}</span>
+        <img
+          v-if="!isAuthorBar"
+          :src="moduleHeaderIcon"
+          class="am-cfb-titlebar-studio-mod-icon"
+          width="16"
+          height="16"
+          alt=""
+        />
+      </span>
+
       <span
         class="am-cfb-status-dot"
         :class="{ 'is-pulsing': hasActiveContext || hasActiveDrawer }"
@@ -214,6 +229,10 @@ const props = defineProps({
     type: String,
     default: 'AMICO',
   },
+  titleText: {
+    type: String,
+    default: '',
+  },
   pageLabel: {
     type: String,
     default: 'PAGINA',
@@ -285,13 +304,26 @@ const moduleHeaderIcon = computed(() => {
   return iconHeaderAuthor;
 });
 
+const resolvedTitlebarText = computed(() => {
+  if (props.titleText && props.titleText.trim().length > 0) {
+    return props.titleText.trim();
+  }
+  const key = normalizedModuleKey.value;
+  if (key.includes('PAINT')) return 'PAINT STUDIO';
+  if (key.includes('SOUND')) return 'SOUND STUDIO';
+  if (key.includes('MOTION')) return 'MOTION STUDIO';
+  if (key.includes('MAP')) return 'MAP STUDIO';
+  if (key.includes('MUSIC')) return 'MUSIC STUDIO';
+  return 'Comandi — Pag. 1 di 1';
+});
+
 const statusDotColor = computed(() => {
   const key = normalizedModuleKey.value;
   if (key.includes('PAINT')) return '#FF0000';
-  if (key.includes('SOUND')) return '#00FF00';
-  if (key.includes('MOTION')) return '#800080';
+  if (key.includes('SOUND')) return '#800080';
+  if (key.includes('MOTION')) return '#000000';
   if (key.includes('MAP')) return '#0000FF';
-  if (key.includes('MUSIC')) return '#000000';
+  if (key.includes('MUSIC')) return '#00FF00';
   return '#FFD800';
 });
 
@@ -676,15 +708,18 @@ defineExpose({
   cursor: grabbing;
 }
 
-/* Barra Titolo Superiore BeOS (100% senza testi) */
+/* Barra Titolo Superiore BeOS (font Chicago nitido, font-synthesis: none) */
 .am-cfb-titlebar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
   height: 24px;
   padding: 0 6px;
   border: 1px solid #3A3A3A;
   box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45);
+  font-family: 'Chicago', var(--am-font-family, 'Geneva', 'Charcoal', sans-serif);
+  font-synthesis: none;
   cursor: grab;
   touch-action: none;
 }
@@ -695,17 +730,52 @@ defineExpose({
 
 .am-cfb-titlebar.is-author-bar {
   background: linear-gradient(90deg, #000080 0%, #0066CC 100%);
+  color: #FFFFFF;
 }
 
 .am-cfb-titlebar.is-studio-bar {
   background: #FFD800;
+  color: #111111;
 }
 
-.am-cfb-titlebar-icon {
-  width: 18px;
-  height: 18px;
+.am-cfb-titlebar-icon,
+.am-cfb-titlebar-studio-mod-icon {
+  width: 16px;
+  height: 16px;
   object-fit: contain;
+  flex-shrink: 0;
   pointer-events: none;
+}
+
+.am-cfb-studio-left-icon {
+  width: 13px;
+  height: 13px;
+  background-color: #FFD800;
+  border: 1px solid #1A1A1A;
+  box-shadow: inset 1px 1px 0 #FFF394, inset -1px -1px 0 #8A7300;
+  flex-shrink: 0;
+}
+
+.am-cfb-titlebar-center {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  overflow: hidden;
+}
+
+.am-cfb-titlebar-text {
+  font-family: 'Chicago', var(--am-font-family, 'Geneva', 'Charcoal', sans-serif);
+  font-synthesis: none;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .am-cfb-status-dot {
