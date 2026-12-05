@@ -1,0 +1,970 @@
+<template>
+  <aside
+    v-if="visible"
+    ref="dockRef"
+    class="am-child-floating-dock"
+    :class="{ 'is-dragging': isDragging }"
+    :style="dockStyle"
+    role="toolbar"
+    :aria-label="`${appTitle} — barra bambino`"
+  >
+    <!-- Maniglia di trascinamento BeOS (⠿ + mini cubi Blu/Rosso/Giallo + appTitle) -->
+    <div
+      class="am-cfb-handle"
+      role="button"
+      tabindex="0"
+      title="Trascina la barra"
+      aria-label="Trascina la barra"
+      @pointerdown="onDragPointerDown"
+      @keydown="onHandleKeydown"
+    >
+      <span class="am-cfb-grip" aria-hidden="true">⠿</span>
+      <span class="am-cfb-cubes" aria-hidden="true">
+        <span class="am-cfb-cube am-cfb-cube-blue"></span>
+        <span class="am-cfb-cube am-cfb-cube-red"></span>
+        <span class="am-cfb-cube am-cfb-cube-yellow"></span>
+      </span>
+      <span class="am-cfb-title">{{ appTitle }}</span>
+    </div>
+
+    <!-- 4 Bottoni Universali UI Bambino (target 7-8 anni, min-height 38px, icone 20x20) -->
+    <div class="am-cfb-buttons">
+      <!-- 1. FILE -->
+      <button
+        ref="fileBtnRef"
+        type="button"
+        class="am-cfb-btn"
+        :class="{ 'is-open': openMenu === 'file' }"
+        data-cfb-btn="file"
+        aria-haspopup="menu"
+        :aria-expanded="openMenu === 'file'"
+        @click="toggleMenu('file', fileBtnRef)"
+      >
+        <img :src="iconFile" class="am-cfb-btn-icon" width="20" height="20" alt="" />
+        <span class="am-cfb-btn-label">FILE</span>
+        <span class="am-cfb-caret" aria-hidden="true">▾</span>
+      </button>
+
+      <!-- 2. PAGINA / TELA / ASCOLTO / SCENA / LAVAGNA / MUSICA -->
+      <button
+        ref="pageBtnRef"
+        type="button"
+        class="am-cfb-btn"
+        :class="{ 'is-open': openMenu === 'page', 'has-active-item': hasActivePageItem }"
+        data-cfb-btn="page"
+        aria-haspopup="menu"
+        :aria-expanded="openMenu === 'page'"
+        @click="toggleMenu('page', pageBtnRef)"
+      >
+        <img :src="iconPage" class="am-cfb-btn-icon" width="20" height="20" alt="" />
+        <span class="am-cfb-btn-label">{{ pageLabel }}</span>
+        <span class="am-cfb-caret" aria-hidden="true">▾</span>
+      </button>
+
+      <!-- 3. STRUMENTI (+ Segnalibro Luminoso contestuale) -->
+      <button
+        ref="toolsBtnRef"
+        type="button"
+        class="am-cfb-btn am-cfb-btn-tools"
+        :class="{
+          'is-open': openMenu === 'tools',
+          'has-context': hasActiveContext,
+          'has-drawer': hasActiveDrawer,
+        }"
+        data-cfb-btn="tools"
+        aria-haspopup="menu"
+        :aria-expanded="openMenu === 'tools'"
+        @click="toggleMenu('tools', toolsBtnRef)"
+      >
+        <img :src="iconTools" class="am-cfb-btn-icon" width="20" height="20" alt="" />
+        <span class="am-cfb-btn-label">STRUMENTI</span>
+        <span v-if="hasActiveContext" class="am-cfb-context-pill" data-cfb-context-pill>
+          • {{ activeContextLabel }}
+        </span>
+        <span v-else-if="hasActiveDrawer" class="am-cfb-drawer-dot" aria-hidden="true"></span>
+        <span class="am-cfb-caret" aria-hidden="true">▾</span>
+      </button>
+
+      <!-- 4. ADULTO (bottone giallo BeOS fisso -> UI Pro) -->
+      <button
+        type="button"
+        class="am-cfb-btn am-cfb-btn-adult"
+        data-cfb-btn="adult"
+        title="Passa alla modalità Adulto"
+        @click="onSwitchAdult"
+      >
+        <img :src="iconAdult" class="am-cfb-btn-icon" width="20" height="20" alt="" />
+        <span class="am-cfb-btn-label">ADULTO</span>
+      </button>
+    </div>
+
+    <!-- Dropdown a singolo livello con clamping automatico nel viewport -->
+    <div
+      v-if="openMenu"
+      ref="dropdownRef"
+      class="am-cfb-dropdown"
+      :class="`am-cfb-dropdown-${openMenu}`"
+      :style="dropdownStyle"
+      role="menu"
+      :aria-label="currentMenuAriaLabel"
+    >
+      <!-- Banner Segnalibro Luminoso in cima al menu STRUMENTI -->
+      <div
+        v-if="openMenu === 'tools' && hasActiveContext"
+        class="am-cfb-dropdown-context-banner"
+      >
+        <span class="am-cfb-context-dot" aria-hidden="true"></span>
+        <span>Selezionato: {{ activeContextLabel }}</span>
+      </div>
+
+      <!-- Pulsante rapido chiusura cassetto singolo aperto -->
+      <button
+        v-if="openMenu === 'tools' && hasActiveDrawer"
+        type="button"
+        class="am-cfb-item am-cfb-item-close-drawer"
+        role="menuitem"
+        @click="onCloseDrawerClick"
+      >
+        <span class="am-cfb-item-glyph" aria-hidden="true">✕</span>
+        <span class="am-cfb-item-label">Chiudi pannello aperto</span>
+      </button>
+
+      <template v-if="renderedMenuEntries.length > 0">
+        <template v-for="(entry, idx) in renderedMenuEntries" :key="entry.key ?? `${openMenu}-${idx}`">
+          <div
+            v-if="entry.isPureSeparator"
+            class="am-cfb-separator"
+            role="separator"
+          ></div>
+          <template v-else>
+            <button
+              type="button"
+              class="am-cfb-item"
+              :class="{
+                'is-active': isItemActive(entry.item),
+                'is-contextual': Boolean(entry.item.contextual),
+              }"
+              role="menuitem"
+              :aria-checked="isItemActive(entry.item) ? 'true' : undefined"
+              @click="onSelectItem(openMenu, entry.item)"
+            >
+              <span v-if="entry.item.icon" class="am-cfb-item-icon-wrap" aria-hidden="true">
+                <img
+                  v-if="isIconUrl(entry.item.icon)"
+                  :src="entry.item.icon"
+                  class="am-cfb-item-icon"
+                  width="20"
+                  height="20"
+                  alt=""
+                />
+                <span v-else class="am-cfb-item-glyph">{{ entry.item.icon }}</span>
+              </span>
+              <span class="am-cfb-item-label">{{ entry.item.label }}</span>
+              <span v-if="entry.item.badge !== undefined && entry.item.badge !== null && entry.item.badge !== ''" class="am-cfb-item-badge">
+                {{ entry.item.badge }}
+              </span>
+              <span v-if="isItemActive(entry.item)" class="am-cfb-item-check" aria-hidden="true">●</span>
+            </button>
+            <div
+              v-if="entry.separatorAfter"
+              class="am-cfb-separator"
+              role="separator"
+            ></div>
+          </template>
+        </template>
+      </template>
+
+      <div v-else class="am-cfb-empty">Nessuna opzione disponibile</div>
+    </div>
+  </aside>
+</template>
+
+<script setup>
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
+import iconFile from './icons/beos/topbar-file.svg';
+import iconPage from './icons/beos/topbar-page.svg';
+import iconTools from './icons/beos/topbar-objects.svg';
+import iconAdult from './icons/beos/topbar-adult.svg';
+
+const STAGE_ACTION_EVENT = 'amico:stage-action-start';
+const VIEWPORT_MARGIN = 8;
+
+const props = defineProps({
+  visible: {
+    type: Boolean,
+    default: false,
+  },
+  appTitle: {
+    type: String,
+    default: 'AMICO',
+  },
+  pageLabel: {
+    type: String,
+    default: 'PAGINA',
+  },
+  fileItems: {
+    type: Array,
+    default: () => [],
+  },
+  pageItems: {
+    type: Array,
+    default: () => [],
+  },
+  toolItems: {
+    type: Array,
+    default: () => [],
+  },
+  activeContextLabel: {
+    type: String,
+    default: '',
+  },
+  activeDrawerId: {
+    type: String,
+    default: null,
+  },
+  initialX: {
+    type: Number,
+    default: 16,
+  },
+  initialY: {
+    type: Number,
+    default: 12,
+  },
+  autoCloseDrawerOnStageAction: {
+    type: Boolean,
+    default: true,
+  },
+});
+
+const emit = defineEmits(['select', 'switch-adult', 'close-drawer']);
+
+const dockRef = ref(null);
+const dropdownRef = ref(null);
+const fileBtnRef = ref(null);
+const pageBtnRef = ref(null);
+const toolsBtnRef = ref(null);
+
+const posX = ref(props.initialX);
+const posY = ref(props.initialY);
+const isDragging = ref(false);
+const openMenu = ref(null); // 'file' | 'page' | 'tools' | null
+const dropdownCoords = ref({ left: 0, top: 0, maxHeight: 420 });
+
+let activeTriggerEl = null;
+let dragState = null;
+
+function clampDockPosition(x, y, dockWidth, dockHeight, viewportWidth, viewportHeight, margin = VIEWPORT_MARGIN) {
+  const safeW = Math.max(0, Number(dockWidth) || 0);
+  const safeH = Math.max(0, Number(dockHeight) || 0);
+  const vw = Math.max(0, Number(viewportWidth) || 0);
+  const vh = Math.max(0, Number(viewportHeight) || 0);
+  const safeMargin = Math.max(0, Number(margin) || 0);
+
+  const maxX = Math.max(0, vw - safeW - safeMargin);
+  const maxY = Math.max(0, vh - safeH - safeMargin);
+  const minX = Math.min(safeMargin, maxX);
+  const minY = Math.min(safeMargin, maxY);
+
+  const rawX = Number.isFinite(x) ? x : minX;
+  const rawY = Number.isFinite(y) ? y : minY;
+
+  return {
+    x: Math.round(Math.min(Math.max(rawX, minX), maxX)),
+    y: Math.round(Math.min(Math.max(rawY, minY), maxY)),
+  };
+}
+
+function clampDropdownPosition(triggerRect, menuWidth, menuHeight, viewportWidth, viewportHeight, margin = VIEWPORT_MARGIN) {
+  const vw = Math.max(0, Number(viewportWidth) || 0);
+  const vh = Math.max(0, Number(viewportHeight) || 0);
+  const mw = Math.max(180, Number(menuWidth) || 220);
+  const mh = Math.max(48, Number(menuHeight) || 180);
+  const safeMargin = Math.max(0, Number(margin) || 0);
+  const gap = 4;
+
+  const maxLeft = Math.max(safeMargin, vw - mw - safeMargin);
+  const left = Math.round(Math.min(Math.max(triggerRect.left, safeMargin), maxLeft));
+
+  const spaceBelow = Math.max(0, vh - triggerRect.bottom - gap - safeMargin);
+  const spaceAbove = Math.max(0, triggerRect.top - gap - safeMargin);
+
+  let top;
+  let maxHeight;
+  if (mh <= spaceBelow || spaceBelow >= spaceAbove) {
+    top = Math.round(Math.min(triggerRect.bottom + gap, Math.max(safeMargin, vh - mh - safeMargin)));
+    maxHeight = Math.max(120, Math.floor(spaceBelow));
+  } else {
+    top = Math.round(Math.max(safeMargin, triggerRect.top - gap - Math.min(mh, spaceAbove)));
+    maxHeight = Math.max(120, Math.floor(spaceAbove));
+  }
+
+  return { left, top, maxHeight };
+}
+
+function organizeToolItems(items) {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  const contextual = [];
+  const standard = [];
+  for (const item of items) {
+    if (!item) continue;
+    if (item.contextual) {
+      contextual.push(item);
+    } else {
+      standard.push(item);
+    }
+  }
+  if (contextual.length === 0) return standard;
+  if (standard.length === 0) return contextual;
+  return [...contextual, { separator: true, __contextualDivider: true }, ...standard];
+}
+
+function normalizeMenuEntries(items, group) {
+  const source = group === 'tools' ? organizeToolItems(items) : (Array.isArray(items) ? items : []);
+  const entries = [];
+  source.forEach((item, idx) => {
+    if (!item) return;
+    const isPureSeparator = Boolean(item.separator) && !item.label;
+    if (isPureSeparator) {
+      entries.push({
+        key: `${group}-sep-${idx}`,
+        isPureSeparator: true,
+      });
+      return;
+    }
+    entries.push({
+      key: `${group}-${item.id ?? idx}`,
+      isPureSeparator: false,
+      item,
+      separatorAfter: Boolean(item.separator),
+    });
+  });
+  return entries;
+}
+
+const hasActiveContext = computed(() => Boolean(props.activeContextLabel && props.activeContextLabel.trim().length > 0));
+const hasActiveDrawer = computed(() => props.activeDrawerId !== null && props.activeDrawerId !== undefined && props.activeDrawerId !== '');
+const hasActivePageItem = computed(() => Array.isArray(props.pageItems) && props.pageItems.some((item) => Boolean(item && item.active)));
+
+const renderedMenuEntries = computed(() => {
+  if (openMenu.value === 'file') return normalizeMenuEntries(props.fileItems, 'file');
+  if (openMenu.value === 'page') return normalizeMenuEntries(props.pageItems, 'page');
+  if (openMenu.value === 'tools') return normalizeMenuEntries(props.toolItems, 'tools');
+  return [];
+});
+
+const currentMenuAriaLabel = computed(() => {
+  if (openMenu.value === 'file') return 'Menu File';
+  if (openMenu.value === 'page') return `Menu ${props.pageLabel}`;
+  if (openMenu.value === 'tools') return 'Menu Strumenti';
+  return 'Menu';
+});
+
+const dockStyle = computed(() => ({
+  left: `${posX.value}px`,
+  top: `${posY.value}px`,
+}));
+
+const dropdownStyle = computed(() => ({
+  left: `${dropdownCoords.value.left}px`,
+  top: `${dropdownCoords.value.top}px`,
+  maxHeight: `${dropdownCoords.value.maxHeight}px`,
+}));
+
+function isIconUrl(icon) {
+  if (typeof icon !== 'string' || !icon) return false;
+  return /^(https?:\/\/|data:|blob:|\/|\.\/|\.\.\/)/.test(icon) || /\.(svg|png|jpe?g|gif|webp|ico)(\?.*)?$/i.test(icon);
+}
+
+function isItemActive(item) {
+  if (!item) return false;
+  if (item.active) return true;
+  if (openMenu.value === 'tools' && hasActiveDrawer.value && item.id === props.activeDrawerId) {
+    return true;
+  }
+  return false;
+}
+
+function clampCurrentDockPosition() {
+  if (typeof window === 'undefined' || !dockRef.value) return;
+  const rect = dockRef.value.getBoundingClientRect();
+  const clamped = clampDockPosition(
+    posX.value,
+    posY.value,
+    rect.width,
+    rect.height,
+    window.innerWidth,
+    window.innerHeight,
+  );
+  posX.value = clamped.x;
+  posY.value = clamped.y;
+}
+
+function updateDropdownPosition() {
+  if (typeof window === 'undefined' || !openMenu.value || !activeTriggerEl) return;
+  const triggerRect = activeTriggerEl.getBoundingClientRect();
+  const menuRect = dropdownRef.value ? dropdownRef.value.getBoundingClientRect() : { width: 232, height: 220 };
+  dropdownCoords.value = clampDropdownPosition(
+    triggerRect,
+    menuRect.width,
+    menuRect.height,
+    window.innerWidth,
+    window.innerHeight,
+  );
+}
+
+function closeMenus() {
+  openMenu.value = null;
+  activeTriggerEl = null;
+}
+
+function closeActiveDrawer() {
+  closeMenus();
+  emit('close-drawer', props.activeDrawerId);
+}
+
+function toggleMenu(group, triggerEl) {
+  if (openMenu.value === group) {
+    closeMenus();
+    return;
+  }
+  openMenu.value = group;
+  activeTriggerEl = triggerEl || null;
+  nextTick(() => {
+    updateDropdownPosition();
+  });
+}
+
+function onSelectItem(group, item) {
+  if (!item) return;
+  closeMenus();
+  emit('select', { group, id: item.id });
+}
+
+function onSwitchAdult() {
+  closeMenus();
+  emit('switch-adult');
+}
+
+function onCloseDrawerClick() {
+  closeActiveDrawer();
+}
+
+function onDragPointerDown(event) {
+  if (event.button !== undefined && event.button !== 0) return;
+  if (!dockRef.value) return;
+
+  closeMenus();
+  const rect = dockRef.value.getBoundingClientRect();
+  dragState = {
+    pointerId: event.pointerId,
+    offsetX: event.clientX - rect.left,
+    offsetY: event.clientY - rect.top,
+    width: rect.width,
+    height: rect.height,
+  };
+  isDragging.value = true;
+
+  if (typeof event.currentTarget?.setPointerCapture === 'function') {
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Ignore pointer capture errors on synthetic events
+    }
+  }
+
+  window.addEventListener('pointermove', onDragPointerMove);
+  window.addEventListener('pointerup', onDragPointerUp);
+  window.addEventListener('pointercancel', onDragPointerUp);
+}
+
+function onDragPointerMove(event) {
+  if (!dragState) return;
+  if (dragState.pointerId !== undefined && event.pointerId !== dragState.pointerId) return;
+
+  const nextX = event.clientX - dragState.offsetX;
+  const nextY = event.clientY - dragState.offsetY;
+  const clamped = clampDockPosition(
+    nextX,
+    nextY,
+    dragState.width,
+    dragState.height,
+    window.innerWidth,
+    window.innerHeight,
+  );
+  posX.value = clamped.x;
+  posY.value = clamped.y;
+}
+
+function onDragPointerUp() {
+  dragState = null;
+  isDragging.value = false;
+  window.removeEventListener('pointermove', onDragPointerMove);
+  window.removeEventListener('pointerup', onDragPointerUp);
+  window.removeEventListener('pointercancel', onDragPointerUp);
+}
+
+function onHandleKeydown(event) {
+  const step = event.shiftKey ? 24 : 8;
+  let dx = 0;
+  let dy = 0;
+  if (event.key === 'ArrowLeft') dx = -step;
+  else if (event.key === 'ArrowRight') dx = step;
+  else if (event.key === 'ArrowUp') dy = -step;
+  else if (event.key === 'ArrowDown') dy = step;
+  else return;
+
+  event.preventDefault();
+  if (!dockRef.value) return;
+  const rect = dockRef.value.getBoundingClientRect();
+  const clamped = clampDockPosition(
+    posX.value + dx,
+    posY.value + dy,
+    rect.width,
+    rect.height,
+    window.innerWidth,
+    window.innerHeight,
+  );
+  posX.value = clamped.x;
+  posY.value = clamped.y;
+}
+
+function onWindowPointerDown(event) {
+  if (!openMenu.value || !dockRef.value) return;
+  if (!dockRef.value.contains(event.target)) {
+    closeMenus();
+  }
+}
+
+function onWindowKeydown(event) {
+  if (event.key !== 'Escape') return;
+  if (openMenu.value) {
+    closeMenus();
+  }
+}
+
+function onWindowResize() {
+  if (!props.visible) return;
+  clampCurrentDockPosition();
+  if (openMenu.value) {
+    updateDropdownPosition();
+  }
+}
+
+function onStageActionStart() {
+  if (!props.visible || !props.autoCloseDrawerOnStageAction) return;
+  closeMenus();
+  if (hasActiveDrawer.value) {
+    emit('close-drawer', props.activeDrawerId);
+  }
+}
+
+watch(
+  () => props.visible,
+  (isVisible) => {
+    if (!isVisible) {
+      closeMenus();
+      return;
+    }
+    nextTick(() => {
+      clampCurrentDockPosition();
+    });
+  },
+);
+
+watch(
+  () => [props.initialX, props.initialY],
+  ([nextX, nextY]) => {
+    posX.value = nextX;
+    posY.value = nextY;
+    nextTick(() => {
+      clampCurrentDockPosition();
+    });
+  },
+);
+
+onMounted(() => {
+  window.addEventListener('pointerdown', onWindowPointerDown, true);
+  window.addEventListener('keydown', onWindowKeydown);
+  window.addEventListener('resize', onWindowResize);
+  window.addEventListener(STAGE_ACTION_EVENT, onStageActionStart);
+  if (props.visible) {
+    nextTick(() => {
+      clampCurrentDockPosition();
+    });
+  }
+});
+
+onBeforeUnmount(() => {
+  onDragPointerUp();
+  window.removeEventListener('pointerdown', onWindowPointerDown, true);
+  window.removeEventListener('keydown', onWindowKeydown);
+  window.removeEventListener('resize', onWindowResize);
+  window.removeEventListener(STAGE_ACTION_EVENT, onStageActionStart);
+});
+
+defineExpose({
+  closeMenus,
+  closeActiveDrawer,
+});
+</script>
+
+<style scoped>
+.am-child-floating-dock {
+  position: fixed;
+  z-index: 1200;
+  display: inline-flex;
+  align-items: stretch;
+  gap: 6px;
+  padding: 5px 6px;
+  background-color: var(--am-bg-panel, #D8D8D8);
+  color: var(--am-text-primary, #111111);
+  font-family: var(--am-font-family, 'Chicago', 'Geneva', 'Charcoal', sans-serif);
+  font-size: var(--am-font-size-base, 14px);
+  -webkit-font-smoothing: var(--am-font-smoothing, none);
+  border: 1px solid var(--am-border-outer, #4A4A4A);
+  border-radius: var(--am-radius-panel, 0px);
+  box-shadow:
+    inset 1px 1px 0 var(--am-bevel-light, #FFFFFF),
+    inset -1px -1px 0 var(--am-bevel-dark, #787878),
+    var(--am-shadow-window, 3px 3px 0px rgba(0, 0, 0, 0.35));
+  user-select: none;
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+}
+
+.am-child-floating-dock.is-dragging {
+  cursor: grabbing;
+}
+
+/* Maniglia di trascinamento BeOS */
+.am-cfb-handle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 9px 0 7px;
+  background-color: var(--am-bg-panel-alt, #C8C8C8);
+  border: 1px solid var(--am-border-outer, #4A4A4A);
+  box-shadow:
+    inset 1px 1px 0 var(--am-bevel-light, #FFFFFF),
+    inset -1px -1px 0 var(--am-bevel-dark, #787878);
+  cursor: grab;
+  touch-action: none;
+  flex-shrink: 0;
+}
+
+.am-cfb-handle:active {
+  cursor: grabbing;
+  background-color: var(--am-bg-control-active, #BDBDBD);
+}
+
+.am-cfb-grip {
+  font-size: 16px;
+  line-height: 1;
+  color: var(--am-text-secondary, #3F3F3F);
+  letter-spacing: -1px;
+}
+
+.am-cfb-cubes {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.am-cfb-cube {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border: 1px solid #2A2A2A;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.am-cfb-cube-blue {
+  background-color: var(--am-sem-save, #2563EB);
+}
+
+.am-cfb-cube-red {
+  background-color: var(--am-sem-open, #D93829);
+}
+
+.am-cfb-cube-yellow {
+  background-color: var(--am-tab-accent, #FFD800);
+}
+
+.am-cfb-title {
+  font-size: var(--am-font-size-sm, 12px);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--am-text-primary, #111111);
+  white-space: nowrap;
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Gruppo 4 bottoni BeOS */
+.am-cfb-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.am-cfb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 12px;
+  background-color: var(--am-bg-control, #E8E8E8);
+  color: var(--am-text-primary, #111111);
+  font-family: inherit;
+  font-size: var(--am-font-size-base, 14px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  border: 1px solid var(--am-border-outer, #4A4A4A);
+  border-radius: var(--am-radius-control, 0px);
+  box-shadow:
+    inset 1px 1px 0 var(--am-bevel-light, #FFFFFF),
+    inset -1px -1px 0 var(--am-bevel-dark, #787878);
+  cursor: pointer;
+}
+
+.am-cfb-btn:hover {
+  background-color: var(--am-bg-control-hover, #F5F5F5);
+}
+
+.am-cfb-btn:active,
+.am-cfb-btn.is-open {
+  background-color: var(--am-bg-control-active, #BDBDBD);
+  box-shadow:
+    inset 1px 1px 0 var(--am-bevel-dark, #787878),
+    inset -1px -1px 0 var(--am-bevel-light, #FFFFFF);
+}
+
+.am-cfb-btn:focus-visible,
+.am-cfb-handle:focus-visible,
+.am-cfb-item:focus-visible {
+  outline: 2px solid var(--am-selection-bg, #336698);
+  outline-offset: -2px;
+}
+
+.am-cfb-btn-icon {
+  width: var(--am-icon-sm-size, 20px);
+  height: var(--am-icon-sm-size, 20px);
+  object-fit: contain;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.am-cfb-btn-label {
+  display: inline-block;
+}
+
+.am-cfb-caret {
+  font-size: 11px;
+  line-height: 1;
+  color: var(--am-text-secondary, #3F3F3F);
+  margin-left: -2px;
+}
+
+/* Segnalibro Luminoso BeOS su STRUMENTI */
+.am-cfb-btn-tools.has-context {
+  background-color: #EFEFD6;
+  border-color: var(--am-tab-accent-dark, #8A7300);
+}
+
+.am-cfb-context-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  background-color: var(--am-tab-accent, #FFD800);
+  color: #111111;
+  font-size: var(--am-font-size-xs, 12px);
+  font-weight: 700;
+  border: 1px solid var(--am-tab-accent-dark, #8A7300);
+  box-shadow:
+    inset 1px 1px 0 var(--am-tab-accent-light, #FFF394),
+    0 0 6px rgba(255, 216, 0, 0.75);
+  max-width: 128px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.am-cfb-drawer-dot {
+  width: 8px;
+  height: 8px;
+  background-color: var(--am-selection-bg, #336698);
+  border: 1px solid #1E3A5F;
+  flex-shrink: 0;
+}
+
+/* 4° Bottone fisso ADULTO — Giallo BeOS autentico */
+.am-cfb-btn-adult {
+  background: #FFD800;
+  color: #111111;
+  border: 1px solid #B59900;
+  box-shadow:
+    inset 1px 1px 0 var(--am-tab-accent-light, #FFF394),
+    inset -1px -1px 0 var(--am-tab-accent-dark, #8A7300);
+}
+
+.am-cfb-btn-adult:hover {
+  background: #FFE340;
+}
+
+.am-cfb-btn-adult:active {
+  background: #E6C200;
+  box-shadow:
+    inset 1px 1px 0 var(--am-tab-accent-dark, #8A7300),
+    inset -1px -1px 0 var(--am-tab-accent-light, #FFF394);
+}
+
+/* Dropdown a singolo livello BeOS */
+.am-cfb-dropdown {
+  position: fixed;
+  z-index: 1250;
+  min-width: 220px;
+  max-width: min(320px, calc(100vw - 16px));
+  overflow-y: auto;
+  padding: 4px;
+  background-color: var(--am-bg-panel, #D8D8D8);
+  border: 1px solid var(--am-border-outer, #4A4A4A);
+  border-radius: var(--am-radius-panel, 0px);
+  box-shadow:
+    inset 1px 1px 0 var(--am-bevel-light, #FFFFFF),
+    inset -1px -1px 0 var(--am-bevel-dark, #787878),
+    var(--am-shadow-window, 3px 3px 0px rgba(0, 0, 0, 0.35));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+}
+
+.am-cfb-dropdown-context-banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  margin-bottom: 2px;
+  background-color: var(--am-tab-accent-light, #FFF394);
+  color: #111111;
+  font-size: var(--am-font-size-xs, 12px);
+  font-weight: 700;
+  border: 1px solid var(--am-tab-accent-dark, #8A7300);
+}
+
+.am-cfb-context-dot {
+  width: 8px;
+  height: 8px;
+  background-color: var(--am-tab-accent, #FFD800);
+  border: 1px solid var(--am-tab-accent-dark, #8A7300);
+  flex-shrink: 0;
+}
+
+.am-cfb-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 5px 10px;
+  background-color: transparent;
+  color: var(--am-text-primary, #111111);
+  font-family: inherit;
+  font-size: var(--am-font-size-base, 14px);
+  font-weight: 600;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: var(--am-radius-control, 0px);
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.am-cfb-item:hover {
+  background-color: var(--am-selection-bg, #336698);
+  color: var(--am-selection-fg, #FFFFFF);
+}
+
+.am-cfb-item.is-contextual {
+  background-color: #F7F1C2;
+  border-left: 3px solid var(--am-tab-accent-dark, #8A7300);
+}
+
+.am-cfb-item.is-contextual:hover {
+  background-color: var(--am-selection-bg, #336698);
+  color: var(--am-selection-fg, #FFFFFF);
+}
+
+.am-cfb-item.is-active {
+  background-color: var(--am-selection-bg, #336698);
+  color: var(--am-selection-fg, #FFFFFF);
+  border-color: #1E3A5F;
+}
+
+.am-cfb-item-close-drawer {
+  background-color: var(--am-bg-control, #E8E8E8);
+  border: 1px solid var(--am-bevel-dark, #787878);
+  margin-bottom: 2px;
+}
+
+.am-cfb-item-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.am-cfb-item-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.am-cfb-item-glyph {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.am-cfb-item-label {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.am-cfb-item-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  background-color: var(--am-tab-accent, #FFD800);
+  color: #111111;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--am-tab-accent-dark, #8A7300);
+  flex-shrink: 0;
+}
+
+.am-cfb-item-check {
+  font-size: 11px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.am-cfb-separator {
+  height: 0;
+  margin: 3px 4px;
+  border-top: 1px solid var(--am-bevel-dark, #787878);
+  border-bottom: 1px solid var(--am-bevel-light, #FFFFFF);
+}
+
+.am-cfb-empty {
+  padding: 8px 10px;
+  color: var(--am-text-muted, #666666);
+  font-size: var(--am-font-size-xs, 12px);
+}
+</style>
