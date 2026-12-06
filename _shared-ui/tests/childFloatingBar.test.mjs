@@ -74,37 +74,42 @@ describe('ChildFloatingBar.vue — Barra Titolo Senza Testi & 4 Bottoni Quadrati
     assert.match(buttonsSection, /aria-label="Passa alla modalità Adulto"/);
   });
 
-  it('ripristina la barra titolo BeOS in font Chicago (Author blu sfumato / Studio giallo) con pallini di stato esatti', () => {
+  it('ripristina la barra titolo BeOS in font Chicago grande a sinistra senza icona app e con pallini token Suite', () => {
     const titlebarStart = templateBlock.indexOf('class="am-cfb-titlebar"');
     const buttonsStart = templateBlock.indexOf('<div class="am-cfb-buttons">');
     assert.ok(titlebarStart > 0 && buttonsStart > titlebarStart);
 
     const titlebarSection = templateBlock.slice(titlebarStart, buttonsStart);
-    assert.match(titlebarSection, /am-cfb-titlebar-icon/);
+    assert.doesNotMatch(titlebarSection, /am-cfb-titlebar-icon/);
+    assert.doesNotMatch(titlebarSection, /am-cfb-titlebar-studio-mod-icon/);
+    assert.match(titlebarSection, /am-cfb-studio-left-icon/);
     assert.match(titlebarSection, /data-cfb-titlebar-text/);
     assert.match(titlebarSection, /\{\{\s*resolvedTitlebarText\s*\}\}/);
-    assert.match(titlebarSection, /am-cfb-titlebar-studio-mod-icon/);
     assert.match(titlebarSection, /am-cfb-status-dot/);
     assert.match(titlebarSection, /@pointerdown="onDragPointerDown"/);
 
-    // Titoli Chicago nitidi (font-synthesis: none)
+    // Titoli Chicago 16px allineati a sinistra, senza sintesi bold
     assert.match(styleBlock, /\.am-cfb-titlebar\s*\{[\s\S]*?font-family:\s*'Chicago'/);
     assert.match(styleBlock, /\.am-cfb-titlebar\s*\{[\s\S]*?font-synthesis:\s*none;/);
+    assert.match(styleBlock, /\.am-cfb-titlebar-center\s*\{[\s\S]*?justify-content:\s*flex-start;/);
+    assert.match(styleBlock, /\.am-cfb-titlebar-text\s*\{[\s\S]*?font-size:\s*16px;[\s\S]*?font-weight:\s*normal;[\s\S]*?font-synthesis:\s*none;/);
+    assert.match(styleBlock, /\.am-cfb-status-dot\s*\{[\s\S]*?width:\s*12px;[\s\S]*?height:\s*12px;[\s\S]*?margin-left:\s*auto;/);
 
     // Author blu sfumato (#000080 -> #0066CC) con testo bianco e fallback Comandi — Pag. 1 di 1
     assert.match(styleBlock, /\.am-cfb-titlebar\.is-author-bar\s*\{[\s\S]*?#000080[\s\S]*?#0066CC[\s\S]*?color:\s*#FFFFFF;/i);
     assert.match(scriptBlock, /return 'Comandi — Pag\. 1 di 1'/);
 
-    // Studio giallo BeOS (#FFD800) con titoli e colori pallino dedicati
+    // Studio giallo BeOS (#FFD800) con titoli e token pallino dedicati
     assert.match(styleBlock, /\.am-cfb-titlebar\.is-studio-bar\s*\{[\s\S]*?background:\s*#FFD800;[\s\S]*?color:\s*#111111;/i);
     for (const studioTitle of ['PAINT STUDIO', 'SOUND STUDIO', 'MOTION STUDIO', 'MAP STUDIO', 'MUSIC STUDIO']) {
       assert.ok(scriptBlock.includes(`'${studioTitle}'`), `Titolo Studio mancante: ${studioTitle}`);
     }
-    assert.match(scriptBlock, /key\.includes\('PAINT'\)\)\s*return '#FF0000'/);
-    assert.match(scriptBlock, /key\.includes\('SOUND'\)\)\s*return '#800080'/);
-    assert.match(scriptBlock, /key\.includes\('MOTION'\)\)\s*return '#000000'/);
-    assert.match(scriptBlock, /key\.includes\('MAP'\)\)\s*return '#0000FF'/);
-    assert.match(scriptBlock, /key\.includes\('MUSIC'\)\)\s*return '#00FF00'/);
+    assert.match(scriptBlock, /key\.includes\('PAINT'\)\)\s*return 'var\(--am-app-dot-paint,\s*#FF0000\)'/);
+    assert.match(scriptBlock, /key\.includes\('SOUND'\)\)\s*return 'var\(--am-app-dot-sound,\s*#800080\)'/);
+    assert.match(scriptBlock, /key\.includes\('MOTION'\)\)\s*return 'var\(--am-app-dot-motion,\s*#000000\)'/);
+    assert.match(scriptBlock, /key\.includes\('MAP'\)\)\s*return 'var\(--am-app-dot-map,\s*#0000FF\)'/);
+    assert.match(scriptBlock, /key\.includes\('MUSIC'\)\)\s*return 'var\(--am-app-dot-music,\s*#00FF00\)'/);
+    assert.match(scriptBlock, /return 'var\(--am-app-dot-author,\s*#FFD800\)'/);
 
     // 4 bottoni perfettamente quadrati grigio BeOS #C0C0C0 con bevel 3D
     assert.match(styleBlock, /\.am-cfb-btn\s*\{[\s\S]*?aspect-ratio:\s*1 \/ 1;/);

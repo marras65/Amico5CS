@@ -19,26 +19,10 @@
       @pointerdown="onDragPointerDown"
       @keydown="onHandleKeydown"
     >
-      <img
-        v-if="isAuthorBar"
-        :src="moduleHeaderIcon"
-        class="am-cfb-titlebar-icon"
-        width="18"
-        height="18"
-        alt=""
-      />
-      <span v-else class="am-cfb-studio-left-icon" aria-hidden="true"></span>
+      <span v-if="!isAuthorBar" class="am-cfb-studio-left-icon" aria-hidden="true"></span>
 
       <span class="am-cfb-titlebar-center">
         <span class="am-cfb-titlebar-text" data-cfb-titlebar-text>{{ resolvedTitlebarText }}</span>
-        <img
-          v-if="!isAuthorBar"
-          :src="moduleHeaderIcon"
-          class="am-cfb-titlebar-studio-mod-icon"
-          width="16"
-          height="16"
-          alt=""
-        />
       </span>
 
       <span
@@ -277,12 +261,6 @@ import iconFile from './icons/beos/BeOS_Floppy-64X64.png';
 import iconPage from './icons/beos/BeOS_Documents_Folder_2_64X64.png';
 import iconTools from './icons/beos/BeOS_blocks-64X64.png';
 import iconAdult from './icons/beos/Be_MAB-64X64.png';
-import iconHeaderAuthor from './icons/beos/BeOS_Help_book_red-128X128.png';
-import iconHeaderPaint from './icons/beos/BeOS-Icons_Paint.png';
-import iconHeaderSound from './icons/beos/BeOS-Icons-Studio Editor.png';
-import iconHeaderMotion from './icons/beos/BeOS-Icons_Motion.png';
-import iconHeaderMap from './icons/beos/BeOS-Icons-MAP_Editor.png';
-import iconHeaderMusic from './icons/beos/Amico5-MusicStudio-BeOs-icon_196x196.png';
 
 const STAGE_ACTION_EVENT = 'amico:stage-action-start';
 const VIEWPORT_MARGIN = 8;
@@ -366,16 +344,6 @@ const isAuthorBar = computed(() =>
   normalizedModuleKey.value === 'AUTHOR' || normalizedModuleKey.value === 'AMICO'
 );
 
-const moduleHeaderIcon = computed(() => {
-  const key = normalizedModuleKey.value;
-  if (key.includes('PAINT')) return iconHeaderPaint;
-  if (key.includes('SOUND')) return iconHeaderSound;
-  if (key.includes('MOTION')) return iconHeaderMotion;
-  if (key.includes('MAP')) return iconHeaderMap;
-  if (key.includes('MUSIC')) return iconHeaderMusic;
-  return iconHeaderAuthor;
-});
-
 const activeTabTitle = computed(() => {
   if (openMenu.value === 'file') return 'File';
   if (openMenu.value === 'page') {
@@ -408,12 +376,12 @@ const resolvedTitlebarText = computed(() => {
 
 const statusDotColor = computed(() => {
   const key = normalizedModuleKey.value;
-  if (key.includes('PAINT')) return '#FF0000';
-  if (key.includes('SOUND')) return '#800080';
-  if (key.includes('MOTION')) return '#000000';
-  if (key.includes('MAP')) return '#0000FF';
-  if (key.includes('MUSIC')) return '#00FF00';
-  return '#FFD800';
+  if (key.includes('PAINT')) return 'var(--am-app-dot-paint, #FF0000)';
+  if (key.includes('SOUND')) return 'var(--am-app-dot-sound, #800080)';
+  if (key.includes('MOTION')) return 'var(--am-app-dot-motion, #000000)';
+  if (key.includes('MAP')) return 'var(--am-app-dot-map, #0000FF)';
+  if (key.includes('MUSIC')) return 'var(--am-app-dot-music, #00FF00)';
+  return 'var(--am-app-dot-author, #FFD800)';
 });
 
 function clampDockPosition(x, y, dockWidth, dockHeight, viewportWidth, viewportHeight, margin = VIEWPORT_MARGIN) {
@@ -991,18 +959,20 @@ defineExpose({
   min-width: 0;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
+  text-align: left;
   gap: 5px;
   overflow: hidden;
 }
 
 .am-cfb-titlebar-text {
-  font-family: 'Chicago', var(--am-font-family, 'Geneva', 'Charcoal', sans-serif);
+  font-family: 'Chicago', 'Apple Chicago', 'Geneva', sans-serif;
+  font-size: 16px;
+  font-weight: normal;
   font-synthesis: none;
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  line-height: 1;
+  letter-spacing: 0.5px;
+  -webkit-font-smoothing: none;
+  line-height: 1.1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1011,6 +981,7 @@ defineExpose({
 .am-cfb-status-dot {
   width: 12px;
   height: 12px;
+  margin-left: auto;
   border-radius: 50%;
   border: 1px solid rgba(0, 0, 0, 0.35);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4);
