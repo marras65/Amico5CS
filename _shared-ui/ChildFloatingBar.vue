@@ -123,7 +123,7 @@
       </button>
     </div>
 
-    <!-- Dropdown a singolo livello con clamping automatico nel viewport -->
+    <!-- Dropdown BeOS con sottomenu flyout e clamping automatico nel viewport -->
     <div
       v-if="openMenu"
       ref="dropdownRef"
@@ -132,6 +132,7 @@
       :style="dropdownStyle"
       role="menu"
       :aria-label="currentMenuAriaLabel"
+      @mouseleave="onDropdownMouseLeave"
     >
       <!-- Banner Segnalibro Luminoso in cima al menu STRUMENTI -->
       <div
@@ -166,12 +167,20 @@
               type="button"
               class="am-cfb-item"
               :class="{
-                'is-active': isItemActive(entry.item),
+                'is-active': isItemActive(entry.item) || isSubmenuOpen(entry.item),
                 'is-contextual': Boolean(entry.item.contextual),
+                'is-disabled': Boolean(entry.item.disabled),
+                'is-danger': Boolean(entry.item.danger),
+                'has-submenu': hasChildren(entry.item),
               }"
+              :disabled="Boolean(entry.item.disabled)"
               role="menuitem"
+              :aria-haspopup="hasChildren(entry.item) ? 'menu' : undefined"
+              :aria-expanded="hasChildren(entry.item) ? String(isSubmenuOpen(entry.item)) : undefined"
               :aria-checked="isItemActive(entry.item) ? 'true' : undefined"
-              @click="onSelectItem(openMenu, entry.item)"
+              @mouseenter="onItemMouseEnter(entry.item, $event)"
+              @mouseleave="onItemMouseLeave"
+              @click="onParentOrLeafClick(openMenu, entry.item, $event)"
             >
               <span v-if="entry.item.icon" class="am-cfb-item-icon-wrap" aria-hidden="true">
                 <img
@@ -182,6 +191,7 @@
                   height="20"
                   alt=""
                 />
+                <span v-else-if="isSvgMarkup(entry.item.icon)" class="am-cfb-item-svg" v-html="entry.item.icon"></span>
                 <span v-else class="am-cfb-item-glyph">{{ entry.item.icon }}</span>
               </span>
               <span class="am-cfb-item-label">{{ entry.item.label }}</span>
@@ -200,6 +210,63 @@
       </template>
 
       <div v-else class="am-cfb-empty">Nessuna opzione disponibile</div>
+    </div>
+
+    <!-- Sottomenu Flyout con clamping automatico nel viewport -->
+    <div
+      v-if="openMenu && activeSubmenuItem"
+      ref="submenuRef"
+      class="am-cfb-dropdown am-cfb-submenu"
+      :data-cfb-submenu="activeSubmenuItem.id"
+      :style="submenuStyle"
+      role="menu"
+      :aria-label="activeSubmenuItem.label"
+      @mouseleave="onSubmenuMouseLeave"
+    >
+      <template v-for="(subEntry, sIdx) in renderedSubmenuEntries" :key="subEntry.key ?? `sub-${sIdx}`">
+        <div
+          v-if="subEntry.isPureSeparator"
+          class="am-cfb-separator"
+          role="separator"
+        ></div>
+        <template v-else>
+          <button
+            type="button"
+            class="am-cfb-item am-cfb-subitem"
+            :class="{
+              'is-active': isItemActive(subEntry.item),
+              'is-disabled': Boolean(subEntry.item.disabled),
+              'is-danger': Boolean(subEntry.item.danger),
+            }"
+            :disabled="Boolean(subEntry.item.disabled)"
+            role="menuitem"
+            :aria-checked="isItemActive(subEntry.item) ? 'true' : undefined"
+            @mouseenter="onSubItemMouseEnter(subEntry.item)"
+            @mouseleave="onItemMouseLeave"
+            @click="onSelectItem(openMenu, subEntry.item)"
+          >
+            <span v-if="subEntry.item.icon" class="am-cfb-item-icon-wrap" aria-hidden="true">
+              <img
+                v-if="isIconUrl(subEntry.item.icon)"
+                :src="subEntry.item.icon"
+                class="am-cfb-item-icon"
+                width="20"
+                height="20"
+                alt=""
+              />
+              <span v-else-if="isSvgMarkup(subEntry.item.icon)" class="am-cfb-item-svg" v-html="subEntry.item.icon"></span>
+              <span v-else class="am-cfb-item-glyph">{{ subEntry.item.icon }}</span>
+            </span>
+            <span class="am-cfb-item-label">{{ subEntry.item.label }}</span>
+            <span v-if="isItemActive(subEntry.item)" class="am-cfb-item-check" aria-hidden="true">●</span>
+          </button>
+          <div
+            v-if="subEntry.separatorAfter"
+            class="am-cfb-separator"
+            role="separator"
+          ></div>
+        </template>
+      </template>
     </div>
   </aside>
 </template>
@@ -275,6 +342,7 @@ const emit = defineEmits(['select', 'switch-adult', 'close-drawer']);
 
 const dockRef = ref(null);
 const dropdownRef = ref(null);
+const submenuRef = ref(null);
 const fileBtnRef = ref(null);
 const pageBtnRef = ref(null);
 const toolsBtnRef = ref(null);
@@ -283,9 +351,13 @@ const posX = ref(props.initialX);
 const posY = ref(props.initialY);
 const isDragging = ref(false);
 const openMenu = ref(null); // 'file' | 'page' | 'tools' | null
+const activeSubmenuId = ref(null);
+const hoveredInfoText = ref('');
 const dropdownCoords = ref({ left: 0, top: 0, maxHeight: 420 });
+const submenuCoords = ref({ left: 0, top: 0, maxHeight: 420 });
 
 let activeTriggerEl = null;
+let activeSubmenuTriggerEl = null;
 let dragState = null;
 
 const normalizedModuleKey = computed(() => String(props.appTitle || 'AMICO').trim().toUpperCase());
@@ -304,7 +376,24 @@ const moduleHeaderIcon = computed(() => {
   return iconHeaderAuthor;
 });
 
+const activeTabTitle = computed(() => {
+  if (openMenu.value === 'file') return 'File';
+  if (openMenu.value === 'page') {
+    const raw = String(props.pageLabel || 'Pagina').trim();
+    if (!raw || raw.toUpperCase() === 'PAGINA') return 'Pagina';
+    return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+  }
+  if (openMenu.value === 'tools') return 'Strumenti';
+  return '';
+});
+
 const resolvedTitlebarText = computed(() => {
+  if (hoveredInfoText.value) {
+    return hoveredInfoText.value;
+  }
+  if (activeTabTitle.value) {
+    return activeTabTitle.value;
+  }
   if (props.titleText && props.titleText.trim().length > 0) {
     return props.titleText.trim();
   }
@@ -375,6 +464,28 @@ function clampDropdownPosition(triggerRect, menuWidth, menuHeight, viewportWidth
   return { left, top, maxHeight };
 }
 
+function clampSubmenuPosition(itemRect, menuWidth, menuHeight, viewportWidth, viewportHeight, margin = VIEWPORT_MARGIN) {
+  const vw = Math.max(0, Number(viewportWidth) || 0);
+  const vh = Math.max(0, Number(viewportHeight) || 0);
+  const mw = Math.max(180, Number(menuWidth) || 220);
+  const mh = Math.max(48, Number(menuHeight) || 180);
+  const safeMargin = Math.max(0, Number(margin) || 0);
+
+  let left = Math.round(itemRect.right - 2);
+  if (left + mw + safeMargin > vw) {
+    left = Math.round(Math.max(safeMargin, itemRect.left - mw + 2));
+  }
+  const maxLeft = Math.max(safeMargin, vw - mw - safeMargin);
+  left = Math.round(Math.min(Math.max(left, safeMargin), maxLeft));
+
+  const maxHeight = Math.max(120, Math.floor(vh - safeMargin * 2));
+  const clampedH = Math.min(mh, maxHeight);
+  const maxTop = Math.max(safeMargin, vh - clampedH - safeMargin);
+  const top = Math.round(Math.min(Math.max(itemRect.top, safeMargin), maxTop));
+
+  return { left, top, maxHeight };
+}
+
 function organizeToolItems(items) {
   if (!Array.isArray(items) || items.length === 0) return [];
   const contextual = [];
@@ -426,6 +537,19 @@ const renderedMenuEntries = computed(() => {
   return [];
 });
 
+const activeSubmenuItem = computed(() => {
+  if (!openMenu.value || !activeSubmenuId.value) return null;
+  const found = renderedMenuEntries.value.find(
+    (e) => !e.isPureSeparator && e.item && e.item.id === activeSubmenuId.value && Array.isArray(e.item.children) && e.item.children.length > 0,
+  );
+  return found ? found.item : null;
+});
+
+const renderedSubmenuEntries = computed(() => {
+  if (!activeSubmenuItem.value) return [];
+  return normalizeMenuEntries(activeSubmenuItem.value.children, `${openMenu.value}-${activeSubmenuItem.value.id}`);
+});
+
 const currentMenuAriaLabel = computed(() => {
   if (openMenu.value === 'file') return 'Menu File';
   if (openMenu.value === 'page') return `Menu ${props.pageLabel}`;
@@ -444,9 +568,27 @@ const dropdownStyle = computed(() => ({
   maxHeight: `${dropdownCoords.value.maxHeight}px`,
 }));
 
+const submenuStyle = computed(() => ({
+  left: `${submenuCoords.value.left}px`,
+  top: `${submenuCoords.value.top}px`,
+  maxHeight: `${submenuCoords.value.maxHeight}px`,
+}));
+
 function isIconUrl(icon) {
   if (typeof icon !== 'string' || !icon) return false;
   return /^(https?:\/\/|data:|blob:|\/|\.\/|\.\.\/)/.test(icon) || /\.(svg|png|jpe?g|gif|webp|ico)(\?.*)?$/i.test(icon);
+}
+
+function isSvgMarkup(icon) {
+  return typeof icon === 'string' && icon.trim().startsWith('<svg');
+}
+
+function hasChildren(item) {
+  return Boolean(item && Array.isArray(item.children) && item.children.length > 0);
+}
+
+function isSubmenuOpen(item) {
+  return Boolean(item && activeSubmenuId.value && activeSubmenuId.value === item.id);
 }
 
 function isItemActive(item) {
@@ -486,8 +628,88 @@ function updateDropdownPosition() {
   );
 }
 
+function updateSubmenuPosition() {
+  if (typeof window === 'undefined' || !activeSubmenuId.value || !activeSubmenuTriggerEl) return;
+  const itemRect = activeSubmenuTriggerEl.getBoundingClientRect();
+  const subRect = submenuRef.value ? submenuRef.value.getBoundingClientRect() : { width: 224, height: 180 };
+  submenuCoords.value = clampSubmenuPosition(
+    itemRect,
+    subRect.width,
+    subRect.height,
+    window.innerWidth,
+    window.innerHeight,
+  );
+}
+
+function onItemMouseEnter(item, event) {
+  if (!item) return;
+  const text = String(item.infoText || item.tooltip || item.label || '').trim();
+  hoveredInfoText.value = text;
+  if (hasChildren(item)) {
+    activeSubmenuId.value = item.id;
+    activeSubmenuTriggerEl = event?.currentTarget || null;
+    nextTick(() => {
+      updateSubmenuPosition();
+    });
+  } else {
+    activeSubmenuId.value = null;
+    activeSubmenuTriggerEl = null;
+  }
+}
+
+function onSubItemMouseEnter(item) {
+  if (!item) return;
+  const text = String(item.infoText || item.tooltip || item.label || '').trim();
+  hoveredInfoText.value = text;
+}
+
+function onItemMouseLeave() {
+  hoveredInfoText.value = '';
+}
+
+function onDropdownMouseLeave(event) {
+  hoveredInfoText.value = '';
+  const related = event?.relatedTarget;
+  if (related && submenuRef.value && submenuRef.value.contains(related)) {
+    return;
+  }
+  activeSubmenuId.value = null;
+  activeSubmenuTriggerEl = null;
+}
+
+function onSubmenuMouseLeave(event) {
+  hoveredInfoText.value = '';
+  const related = event?.relatedTarget;
+  if (related && dropdownRef.value && dropdownRef.value.contains(related)) {
+    return;
+  }
+  activeSubmenuId.value = null;
+  activeSubmenuTriggerEl = null;
+}
+
+function onParentOrLeafClick(group, item, event) {
+  if (!item || item.disabled) return;
+  if (hasChildren(item)) {
+    if (activeSubmenuId.value === item.id) {
+      activeSubmenuId.value = null;
+      activeSubmenuTriggerEl = null;
+    } else {
+      activeSubmenuId.value = item.id;
+      activeSubmenuTriggerEl = event?.currentTarget || null;
+      nextTick(() => {
+        updateSubmenuPosition();
+      });
+    }
+    return;
+  }
+  onSelectItem(group, item);
+}
+
 function closeMenus() {
   openMenu.value = null;
+  activeSubmenuId.value = null;
+  activeSubmenuTriggerEl = null;
+  hoveredInfoText.value = '';
   activeTriggerEl = null;
 }
 
@@ -501,6 +723,9 @@ function toggleMenu(group, triggerEl) {
     closeMenus();
     return;
   }
+  activeSubmenuId.value = null;
+  activeSubmenuTriggerEl = null;
+  hoveredInfoText.value = '';
   openMenu.value = group;
   activeTriggerEl = triggerEl || null;
   nextTick(() => {
@@ -509,7 +734,7 @@ function toggleMenu(group, triggerEl) {
 }
 
 function onSelectItem(group, item) {
-  if (!item) return;
+  if (!item || item.disabled) return;
   closeMenus();
   emit('select', { group, id: item.id });
 }
@@ -621,6 +846,9 @@ function onWindowResize() {
   clampCurrentDockPosition();
   if (openMenu.value) {
     updateDropdownPosition();
+    if (activeSubmenuId.value) {
+      updateSubmenuPosition();
+    }
   }
 }
 
@@ -714,14 +942,16 @@ defineExpose({
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  height: 24px;
-  padding: 0 6px;
+  height: var(--am-infobar-height, 38px);
+  min-height: 38px;
+  padding: 0 8px;
   border: 1px solid #3A3A3A;
   box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45);
   font-family: 'Chicago', var(--am-font-family, 'Geneva', 'Charcoal', sans-serif);
   font-synthesis: none;
   cursor: grab;
   touch-action: none;
+  box-sizing: border-box;
 }
 
 .am-cfb-titlebar:active {
@@ -779,11 +1009,11 @@ defineExpose({
 }
 
 .am-cfb-status-dot {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  border: 1px solid #1A1A1A;
-  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4);
   flex-shrink: 0;
 }
 
@@ -964,6 +1194,43 @@ defineExpose({
   width: 20px;
   height: 20px;
   flex-shrink: 0;
+}
+
+.am-cfb-submenu {
+  z-index: 1260;
+}
+
+.am-cfb-item.is-disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.am-cfb-item.is-disabled:hover {
+  background-color: transparent;
+  color: var(--am-text-primary, #111111);
+}
+
+.am-cfb-item.is-danger {
+  color: #AA0000;
+}
+
+.am-cfb-item.is-danger:hover:not(.is-disabled) {
+  background-color: #AA0000;
+  color: #FFFFFF;
+}
+
+.am-cfb-item-svg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+}
+
+.am-cfb-item-svg :deep(svg) {
+  width: 18px;
+  height: 18px;
+  display: block;
 }
 
 .am-cfb-item-icon {

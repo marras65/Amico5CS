@@ -8,10 +8,20 @@
 :root {
   /* Griglia Architetturale Invariante su tutti i 7 moduli */
   --am-header-height: 52px;
+  --am-infobar-height: 38px;
   --am-subbar-height: 40px;
   --am-dock-height: 48px;
+  --am-next-dock-width: 72px;
   --am-rail-child-width: 78px;
   --am-rail-adult-width: 264px;
+
+  /* Colori Identificativi Ufficiali delle 6 Applicazioni */
+  --am-app-dot-author: #FFD800; /* Giallo BeOS - Amico Author */
+  --am-app-dot-paint:  #FF0000; /* Rosso - Paint Studio */
+  --am-app-dot-sound:  #800080; /* Viola - Sound Studio */
+  --am-app-dot-map:    #0000FF; /* Blu - Map Studio */
+  --am-app-dot-motion: #000000; /* Nero - Motion Studio */
+  --am-app-dot-music:  #00FF00; /* Verde Brillante - Music Studio */
 
   /* Colori Semantici Universali (Barra Superiore & Stati) */
   --am-sem-open: #D93829;         /* Rosso BeOS — APRI */
