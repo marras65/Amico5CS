@@ -155,6 +155,7 @@
             <button
               type="button"
               class="am-cfb-item"
+              :data-cfb-item-id="entry.item.id"
               :class="{
                 'is-active': isItemActive(entry.item) || isSubmenuOpen(entry.item),
                 'is-contextual': Boolean(entry.item.contextual),
@@ -335,6 +336,7 @@ const posY = ref(props.initialY);
 const isDragging = ref(false);
 const openMenu = ref(null); // 'file' | 'page' | 'tools' | null
 const activeSubmenuId = ref(null);
+const activeClickedItemId = ref(null);
 const hoveredInfoText = ref('');
 const dropdownCoords = ref({
   left: 0,
@@ -631,9 +633,28 @@ function clampCurrentDockPosition() {
   );
   posX.value = clamped.x;
   posY.value = clamped.y;
+  if (openMenu.value) {
+    nextTick(() => {
+      updateDropdownPosition();
+    });
+  }
 }
 
 function publishDropdownGeometry(open, coords = null) {
+  let activeItemTop = null;
+  let activeItemHeight = null;
+  if (open && dropdownRef.value) {
+    const targetId = activeClickedItemId.value || props.activeDrawerId;
+    if (targetId) {
+      const rowEl = dropdownRef.value.querySelector(`[data-cfb-item-id="${targetId}"]`);
+      if (rowEl) {
+        const rowRect = rowEl.getBoundingClientRect();
+        activeItemTop = Math.round(rowRect.top);
+        activeItemHeight = Math.round(rowRect.height);
+      }
+    }
+  }
+
   const payload = open && coords
     ? {
         open: true,
@@ -645,6 +666,8 @@ function publishDropdownGeometry(open, coords = null) {
         width: coords.width,
         height: coords.height,
         direction: coords.direction,
+        activeItemTop,
+        activeItemHeight,
       }
     : {
         open: false,
@@ -656,6 +679,8 @@ function publishDropdownGeometry(open, coords = null) {
         width: 0,
         height: 0,
         direction: 'down',
+        activeItemTop: null,
+        activeItemHeight: null,
       };
 
   if (typeof document !== 'undefined' && document.documentElement?.style) {
@@ -664,6 +689,9 @@ function publishDropdownGeometry(open, coords = null) {
     rootStyle.setProperty('--am-dropdown-left', `${payload.left}px`);
     rootStyle.setProperty('--am-dropdown-right', `${payload.right}px`);
     rootStyle.setProperty('--am-dropdown-direction', payload.direction);
+    if (payload.activeItemTop != null) {
+      rootStyle.setProperty('--am-dropdown-item-top', `${payload.activeItemTop}px`);
+    }
   }
   emit('dropdown-geometry', payload);
 }
@@ -760,12 +788,13 @@ function onParentOrLeafClick(group, item, event) {
     }
     return;
   }
-  onSelectItem(group, item);
+  onSelectItem(group, item, event);
 }
 
 function closeMenus() {
   openMenu.value = null;
   activeSubmenuId.value = null;
+  activeClickedItemId.value = null;
   activeSubmenuTriggerEl = null;
   hoveredInfoText.value = '';
   activeTriggerEl = null;
@@ -792,8 +821,18 @@ function toggleMenu(group, triggerEl) {
   });
 }
 
-function onSelectItem(group, item) {
+function onSelectItem(group, item, event = null) {
   if (!item || item.disabled) return;
+  if (item.keepMenuOpen) {
+    activeSubmenuId.value = null;
+    activeSubmenuTriggerEl = null;
+    activeClickedItemId.value = item.id;
+    emit('select', { group, id: item.id });
+    nextTick(() => {
+      updateDropdownPosition();
+    });
+    return;
+  }
   closeMenus();
   emit('select', { group, id: item.id });
 }
@@ -811,7 +850,6 @@ function onDragPointerDown(event) {
   if (event.button !== undefined && event.button !== 0) return;
   if (!dockRef.value) return;
 
-  closeMenus();
   const rect = dockRef.value.getBoundingClientRect();
   dragState = {
     pointerId: event.pointerId,
@@ -851,6 +889,11 @@ function onDragPointerMove(event) {
   );
   posX.value = clamped.x;
   posY.value = clamped.y;
+  if (openMenu.value) {
+    nextTick(() => {
+      updateDropdownPosition();
+    });
+  }
 }
 
 function onDragPointerUp() {
@@ -884,10 +927,16 @@ function onHandleKeydown(event) {
   );
   posX.value = clamped.x;
   posY.value = clamped.y;
+  if (openMenu.value) {
+    nextTick(() => {
+      updateDropdownPosition();
+    });
+  }
 }
 
 function onWindowPointerDown(event) {
   if (!openMenu.value || !dockRef.value) return;
+  if (event.target?.closest?.('.is-docked-subbar, .kid-flyout-bar')) return;
   if (!dockRef.value.contains(event.target)) {
     closeMenus();
   }
