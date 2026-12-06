@@ -140,7 +140,7 @@ describe('ChildFloatingBar.vue — Barra Titolo Senza Testi & 4 Bottoni Quadrati
 
     assert.match(
       scriptBlock,
-      /defineEmits\(\[\s*'select'\s*,\s*'switch-adult'\s*,\s*'close-drawer'\s*\]\)/,
+      /defineEmits\(\[\s*'select'\s*,\s*'switch-adult'\s*,\s*'close-drawer'\s*,\s*'dropdown-geometry'\s*\]\)/,
     );
     assert.match(scriptBlock, /defineExpose\(\{\s*closeMenus,\s*closeActiveDrawer,?\s*\}\)/);
     assert.match(scriptBlock, /const STAGE_ACTION_EVENT = 'amico:stage-action-start'/);
@@ -168,7 +168,7 @@ describe('ChildFloatingBar.vue — Logica clamping drag, dropdown e ordinamento 
     assert.deepEqual(clampDockPosition(210.4, 95.6, 220, 84, 1280, 720), { x: 210, y: 96 });
   });
 
-  it('clampa la posizione del dropdown evitando overflow a destra e in basso', () => {
+  it('clampa la posizione del dropdown evitando overflow e apre verso il basso/alto rispetto al 52% viewport', () => {
     const rightEdge = clampDropdownPosition(
       { left: 1180, top: 20, bottom: 68 },
       240,
@@ -178,6 +178,8 @@ describe('ChildFloatingBar.vue — Logica clamping drag, dropdown e ordinamento 
     );
     assert.ok(rightEdge.left <= 1280 - 240 - 8);
     assert.equal(rightEdge.top, 72);
+    assert.equal(rightEdge.direction, 'down');
+    assert.equal(rightEdge.right, rightEdge.left + 240);
 
     const bottomEdge = clampDropdownPosition(
       { left: 40, top: 650, bottom: 698 },
@@ -187,6 +189,8 @@ describe('ChildFloatingBar.vue — Logica clamping drag, dropdown e ordinamento 
       720,
     );
     assert.ok(bottomEdge.top < 650 && bottomEdge.top >= 8);
+    assert.equal(bottomEdge.direction, 'up');
+    assert.ok(bottomEdge.bottom >= 8);
   });
 
   it('mette in cima al menu STRUMENTI le voci contextual: true con separatore', () => {

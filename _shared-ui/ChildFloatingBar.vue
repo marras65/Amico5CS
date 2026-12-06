@@ -113,7 +113,11 @@
       v-if="openMenu"
       ref="dropdownRef"
       class="am-cfb-dropdown"
-      :class="`am-cfb-dropdown-${openMenu}`"
+      :class="[
+        `am-cfb-dropdown-${openMenu}`,
+        dropdownCoords.direction === 'up' ? 'is-opening-up' : 'is-opening-down',
+      ]"
+      :data-dropdown-direction="dropdownCoords.direction"
       :style="dropdownStyle"
       role="menu"
       :aria-label="currentMenuAriaLabel"
@@ -317,7 +321,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['select', 'switch-adult', 'close-drawer']);
+const emit = defineEmits(['select', 'switch-adult', 'close-drawer', 'dropdown-geometry']);
 
 const dockRef = ref(null);
 const dropdownRef = ref(null);
@@ -332,7 +336,16 @@ const isDragging = ref(false);
 const openMenu = ref(null); // 'file' | 'page' | 'tools' | null
 const activeSubmenuId = ref(null);
 const hoveredInfoText = ref('');
-const dropdownCoords = ref({ left: 0, top: 0, maxHeight: 420 });
+const dropdownCoords = ref({
+  left: 0,
+  top: 0,
+  right: 0,
+  bottom: null,
+  width: 0,
+  height: 0,
+  maxHeight: 420,
+  direction: 'down',
+});
 const submenuCoords = ref({ left: 0, top: 0, maxHeight: 420 });
 
 let activeTriggerEl = null;
@@ -406,31 +419,63 @@ function clampDockPosition(x, y, dockWidth, dockHeight, viewportWidth, viewportH
   };
 }
 
-function clampDropdownPosition(triggerRect, menuWidth, menuHeight, viewportWidth, viewportHeight, margin = VIEWPORT_MARGIN) {
+function clampDropdownPosition(
+  triggerRect,
+  menuWidth,
+  menuHeight,
+  viewportWidth,
+  viewportHeight,
+  margin = VIEWPORT_MARGIN,
+  barRect = null,
+) {
   const vw = Math.max(0, Number(viewportWidth) || 0);
   const vh = Math.max(0, Number(viewportHeight) || 0);
   const mw = Math.max(180, Number(menuWidth) || 220);
   const mh = Math.max(48, Number(menuHeight) || 180);
   const safeMargin = Math.max(0, Number(margin) || 0);
-  const gap = 4;
+  const gap = barRect ? 2 : 4;
+
+  const anchorTop = barRect ? barRect.top : triggerRect.top;
+  const anchorBottom = barRect ? barRect.bottom : triggerRect.bottom;
 
   const maxLeft = Math.max(safeMargin, vw - mw - safeMargin);
   const left = Math.round(Math.min(Math.max(triggerRect.left, safeMargin), maxLeft));
 
-  const spaceBelow = Math.max(0, vh - triggerRect.bottom - gap - safeMargin);
-  const spaceAbove = Math.max(0, triggerRect.top - gap - safeMargin);
+  const spaceBelow = Math.max(0, vh - anchorBottom - gap - safeMargin);
+  const spaceAbove = Math.max(0, anchorTop - gap - safeMargin);
+  const openUpward = anchorTop >= vh * 0.52;
 
   let top;
+  let bottom = null;
   let maxHeight;
-  if (mh <= spaceBelow || spaceBelow >= spaceAbove) {
-    top = Math.round(Math.min(triggerRect.bottom + gap, Math.max(safeMargin, vh - mh - safeMargin)));
+  let direction;
+
+  if (!openUpward) {
+    direction = 'down';
     maxHeight = Math.max(120, Math.floor(spaceBelow));
+    const clampedH = Math.min(mh, maxHeight);
+    top = Math.round(Math.min(anchorBottom + gap, Math.max(safeMargin, vh - clampedH - safeMargin)));
   } else {
-    top = Math.round(Math.max(safeMargin, triggerRect.top - gap - Math.min(mh, spaceAbove)));
+    direction = 'up';
     maxHeight = Math.max(120, Math.floor(spaceAbove));
+    const clampedH = Math.min(mh, maxHeight);
+    top = Math.round(Math.max(safeMargin, anchorTop - gap - clampedH));
+    bottom = Math.round(Math.max(safeMargin, vh - anchorTop + gap));
   }
 
-  return { left, top, maxHeight };
+  const resolvedHeight = Math.round(Math.min(mh, maxHeight));
+  const right = Math.round(left + mw);
+
+  return {
+    left,
+    top,
+    right,
+    bottom,
+    width: Math.round(mw),
+    height: resolvedHeight,
+    maxHeight,
+    direction,
+  };
 }
 
 function clampSubmenuPosition(itemRect, menuWidth, menuHeight, viewportWidth, viewportHeight, margin = VIEWPORT_MARGIN) {
@@ -531,11 +576,15 @@ const dockStyle = computed(() => ({
   top: `${posY.value}px`,
 }));
 
-const dropdownStyle = computed(() => ({
-  left: `${dropdownCoords.value.left}px`,
-  top: `${dropdownCoords.value.top}px`,
-  maxHeight: `${dropdownCoords.value.maxHeight}px`,
-}));
+const dropdownStyle = computed(() => {
+  const isUp = dropdownCoords.value.direction === 'up' && dropdownCoords.value.bottom != null;
+  return {
+    left: `${dropdownCoords.value.left}px`,
+    top: isUp ? 'auto' : `${dropdownCoords.value.top}px`,
+    bottom: isUp ? `${dropdownCoords.value.bottom}px` : 'auto',
+    maxHeight: `${dropdownCoords.value.maxHeight}px`,
+  };
+});
 
 const submenuStyle = computed(() => ({
   left: `${submenuCoords.value.left}px`,
@@ -584,17 +633,57 @@ function clampCurrentDockPosition() {
   posY.value = clamped.y;
 }
 
+function publishDropdownGeometry(open, coords = null) {
+  const payload = open && coords
+    ? {
+        open: true,
+        group: openMenu.value,
+        top: coords.top,
+        left: coords.left,
+        right: coords.right,
+        bottom: coords.bottom,
+        width: coords.width,
+        height: coords.height,
+        direction: coords.direction,
+      }
+    : {
+        open: false,
+        group: null,
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: null,
+        width: 0,
+        height: 0,
+        direction: 'down',
+      };
+
+  if (typeof document !== 'undefined' && document.documentElement?.style) {
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--am-dropdown-top', `${payload.top}px`);
+    rootStyle.setProperty('--am-dropdown-left', `${payload.left}px`);
+    rootStyle.setProperty('--am-dropdown-right', `${payload.right}px`);
+    rootStyle.setProperty('--am-dropdown-direction', payload.direction);
+  }
+  emit('dropdown-geometry', payload);
+}
+
 function updateDropdownPosition() {
   if (typeof window === 'undefined' || !openMenu.value || !activeTriggerEl) return;
   const triggerRect = activeTriggerEl.getBoundingClientRect();
+  const barRect = dockRef.value ? dockRef.value.getBoundingClientRect() : null;
   const menuRect = dropdownRef.value ? dropdownRef.value.getBoundingClientRect() : { width: 232, height: 220 };
-  dropdownCoords.value = clampDropdownPosition(
+  const nextCoords = clampDropdownPosition(
     triggerRect,
     menuRect.width,
     menuRect.height,
     window.innerWidth,
     window.innerHeight,
+    VIEWPORT_MARGIN,
+    barRect,
   );
+  dropdownCoords.value = nextCoords;
+  publishDropdownGeometry(true, nextCoords);
 }
 
 function updateSubmenuPosition() {
@@ -680,6 +769,7 @@ function closeMenus() {
   activeSubmenuTriggerEl = null;
   hoveredInfoText.value = '';
   activeTriggerEl = null;
+  publishDropdownGeometry(false);
 }
 
 function closeActiveDrawer() {
