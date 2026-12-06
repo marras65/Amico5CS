@@ -13,6 +13,7 @@
       class="am-cfb-titlebar"
       :class="isAuthorBar ? 'is-author-bar' : 'is-studio-bar'"
       role="button"
+      data-compact="true"
       tabindex="0"
       title="Trascina la barra"
       aria-label="Trascina la barra"
@@ -910,9 +911,10 @@ defineExpose({
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  height: var(--am-infobar-height, 38px);
-  min-height: 38px;
+  height: 26px;
+  min-height: 26px;
   padding: 0 8px;
+  line-height: 1;
   border: 1px solid #3A3A3A;
   box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45);
   font-family: 'Chicago', var(--am-font-family, 'Geneva', 'Charcoal', sans-serif);
@@ -932,6 +934,10 @@ defineExpose({
 }
 
 .am-cfb-titlebar.is-studio-bar {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 8px;
+  line-height: 1;
   background: #FFD800;
   color: #111111;
 }
@@ -972,7 +978,7 @@ defineExpose({
   font-synthesis: none;
   letter-spacing: 0.5px;
   -webkit-font-smoothing: none;
-  line-height: 1.1;
+  line-height: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
