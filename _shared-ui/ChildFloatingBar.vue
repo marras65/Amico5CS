@@ -132,18 +132,6 @@
         <span>{{ activeContextLabel }}</span>
       </div>
 
-      <!-- Pulsante rapido chiusura cassetto singolo aperto -->
-      <button
-        v-if="openMenu === 'tools' && hasActiveDrawer"
-        type="button"
-        class="am-cfb-item am-cfb-item-close-drawer"
-        role="menuitem"
-        @click="onCloseDrawerClick"
-      >
-        <span class="am-cfb-item-glyph" aria-hidden="true">✕</span>
-        <span class="am-cfb-item-label">Chiudi pannello aperto</span>
-      </button>
-
       <template v-if="renderedMenuEntries.length > 0">
         <template v-for="(entry, idx) in renderedMenuEntries" :key="entry.key ?? `${openMenu}-${idx}`">
           <div
@@ -842,10 +830,6 @@ function onSwitchAdult() {
   emit('switch-adult');
 }
 
-function onCloseDrawerClick() {
-  closeActiveDrawer();
-}
-
 function onDragPointerDown(event) {
   if (event.button !== undefined && event.button !== 0) return;
   if (!dockRef.value) return;
@@ -1295,12 +1279,6 @@ defineExpose({
   background-color: var(--am-selection-bg, #336698);
   color: var(--am-selection-fg, #FFFFFF);
   border-color: #1E3A5F;
-}
-
-.am-cfb-item-close-drawer {
-  background-color: var(--am-bg-control, #E8E8E8);
-  border: 1px solid var(--am-bevel-dark, #787878);
-  margin-bottom: 2px;
 }
 
 .am-cfb-item-icon-wrap {
