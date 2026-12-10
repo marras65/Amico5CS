@@ -232,3 +232,56 @@ describe('ChildFloatingBar.vue — Icone BeOS locali esistenti, Zero dipendenze 
     }
   });
 });
+
+
+describe('ChildFloatingBar.vue — Posizione iniziale per modulo (initialPosition)', () => {
+  const buildFn = (name) => new Function(`${extractFunction(scriptBlock, name)}; return ${name};`)();
+
+  it('espone la prop initialPosition con default top-left e valori top-left | top-center | bottom-left', () => {
+    assert.match(scriptBlock, /initialPosition:\s*\{[\s\S]*?type:\s*String,[\s\S]*?default:\s*'top-left'/);
+    assert.match(scriptBlock, /\['top-left',\s*'top-center',\s*'bottom-left'\]/);
+  });
+
+  it('top-center: x centrato orizzontalmente e y === 14', () => {
+    const compute = buildFn('computeInitialDockCoords');
+    const { x, y } = compute('top-center', 340, 96, 1280, 720);
+    assert.equal(x, Math.round((1280 - 340) / 2));
+    assert.equal(y, 14);
+    assert.equal(compute('top-center', 2000, 96, 800, 600).x, 12);
+  });
+
+  it('bottom-left: x === 16 e y ancorato al bordo inferiore', () => {
+    const compute = buildFn('computeInitialDockCoords');
+    const { x, y } = compute('bottom-left', 340, 96, 1280, 720);
+    assert.equal(x, 16);
+    assert.equal(y, 720 - 96 - 16);
+    assert.equal(compute('bottom-left', 340, 900, 1280, 720).y, 12);
+  });
+
+  it('top-left (default): x === 16 e y === 14, con fallback sicuro 340x96 se le misure mancano', () => {
+    const compute = buildFn('computeInitialDockCoords');
+    assert.deepEqual(compute('top-left', 340, 96, 1280, 720), { x: 16, y: 14 });
+    assert.deepEqual(compute(undefined, 0, 0, 1280, 720), { x: 16, y: 14 });
+    assert.deepEqual(compute('bottom-left', 0, 0, 1280, 720), { x: 16, y: 720 - 96 - 16 });
+  });
+
+  it('hasUserDragged: il drag blocca il ricalcolo, resize e visibilita ricalcolano solo se non trascinata', () => {
+    assert.match(scriptBlock, /const hasUserDragged = ref\(false\)/);
+    assert.match(extractFunction(scriptBlock, 'onDragPointerDown'), /hasUserDragged\.value = true/);
+    assert.match(extractFunction(scriptBlock, 'applyInitialPosition'), /if \(hasUserDragged\.value\) return/);
+    assert.match(extractFunction(scriptBlock, 'onWindowResize'), /!hasUserDragged\.value[\s\S]*?applyInitialPosition\(\)/);
+    assert.match(scriptBlock, /onMounted\([\s\S]*?hasUserDragged\.value = false;[\s\S]*?applyInitialPosition\(\)/);
+  });
+
+  it('menu: si apre verso l alto quando la plancia e nella meta inferiore (bottom-left) e verso il basso in alto', () => {
+    const clampDropdown = buildFn('clampDropdownPosition');
+    const bar = { top: 720 - 96 - 16, bottom: 720 - 16, left: 16, right: 356 };
+    const up = clampDropdown({ left: 16, top: bar.top, bottom: bar.bottom }, 240, 400, 1280, 720, 8, bar);
+    assert.equal(up.direction, 'up');
+    assert.ok(up.bottom !== null);
+    assert.ok(up.top >= 8, 'il menu non deve uscire dal bordo superiore');
+    const topBar = { top: 14, bottom: 110, left: 16, right: 356 };
+    const down = clampDropdown({ left: 16, top: topBar.top, bottom: topBar.bottom }, 240, 400, 1280, 720, 8, topBar);
+    assert.equal(down.direction, 'down');
+  });
+});

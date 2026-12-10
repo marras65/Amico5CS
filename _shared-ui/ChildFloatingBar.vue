@@ -304,6 +304,11 @@ const props = defineProps({
     type: Number,
     default: 12,
   },
+  initialPosition: {
+    type: String,
+    default: 'top-left',
+    validator: (value) => ['top-left', 'top-center', 'bottom-left'].includes(value),
+  },
   autoCloseDrawerOnStageAction: {
     type: Boolean,
     default: true,
@@ -321,6 +326,7 @@ const toolsBtnRef = ref(null);
 
 const posX = ref(props.initialX);
 const posY = ref(props.initialY);
+const hasUserDragged = ref(false);
 const isDragging = ref(false);
 const openMenu = ref(null); // 'file' | 'page' | 'tools' | null
 const activeSubmenuId = ref(null);
@@ -407,6 +413,55 @@ function clampDockPosition(x, y, dockWidth, dockHeight, viewportWidth, viewportH
     x: Math.round(Math.min(Math.max(rawX, minX), maxX)),
     y: Math.round(Math.min(Math.max(rawY, minY), maxY)),
   };
+}
+
+function computeInitialDockCoords(position, barWidth, barHeight, viewportWidth, viewportHeight) {
+  const bw = Number(barWidth) > 0 ? Number(barWidth) : 340;
+  const bh = Number(barHeight) > 0 ? Number(barHeight) : 96;
+  const vw = Math.max(0, Number(viewportWidth) || 0);
+  const vh = Math.max(0, Number(viewportHeight) || 0);
+  let x = 16;
+  let y = 14;
+  if (position === 'top-center') {
+    x = Math.max(12, Math.round((vw - bw) / 2));
+    y = 14;
+  } else if (position === 'bottom-left') {
+    x = 16;
+    y = Math.max(12, vh - bh - 16);
+  }
+  return { x, y };
+}
+
+function computeInitialCoords() {
+  const el = dockRef.value;
+  const raw = computeInitialDockCoords(
+    props.initialPosition,
+    el ? el.offsetWidth : 0,
+    el ? el.offsetHeight : 0,
+    window.innerWidth,
+    window.innerHeight,
+  );
+  return clampDockPosition(
+    raw.x,
+    raw.y,
+    el && el.offsetWidth > 0 ? el.offsetWidth : 340,
+    el && el.offsetHeight > 0 ? el.offsetHeight : 96,
+    window.innerWidth,
+    window.innerHeight,
+    0,
+  );
+}
+
+function applyInitialPosition() {
+  if (hasUserDragged.value) return;
+  const coords = computeInitialCoords();
+  posX.value = coords.x;
+  posY.value = coords.y;
+  if (openMenu.value) {
+    nextTick(() => {
+      updateDropdownPosition();
+    });
+  }
 }
 
 function clampDropdownPosition(
@@ -715,10 +770,18 @@ function updateSubmenuPosition() {
   );
 }
 
+function resolveConciseTitlebarLabel(item) {
+  if (!item) return '';
+  const explicit = String(item.shortLabel || item.barLabel || item.infoText || '').trim();
+  if (explicit) return explicit;
+  const fallback = String(item.tooltip || item.label || '').trim();
+  const stripped = fallback.replace(/\s*\([^)]*\)\s*$/u, '').trim();
+  return stripped || fallback;
+}
+
 function onItemMouseEnter(item, event) {
   if (!item) return;
-  const text = String(item.infoText || item.tooltip || item.label || '').trim();
-  hoveredInfoText.value = text;
+  hoveredInfoText.value = resolveConciseTitlebarLabel(item);
   if (hasChildren(item)) {
     activeSubmenuId.value = item.id;
     activeSubmenuTriggerEl = event?.currentTarget || null;
@@ -733,8 +796,7 @@ function onItemMouseEnter(item, event) {
 
 function onSubItemMouseEnter(item) {
   if (!item) return;
-  const text = String(item.infoText || item.tooltip || item.label || '').trim();
-  hoveredInfoText.value = text;
+  hoveredInfoText.value = resolveConciseTitlebarLabel(item);
 }
 
 function onItemMouseLeave() {
@@ -833,6 +895,7 @@ function onSwitchAdult() {
 function onDragPointerDown(event) {
   if (event.button !== undefined && event.button !== 0) return;
   if (!dockRef.value) return;
+  hasUserDragged.value = true;
 
   const rect = dockRef.value.getBoundingClientRect();
   dragState = {
@@ -900,6 +963,7 @@ function onHandleKeydown(event) {
 
   event.preventDefault();
   if (!dockRef.value) return;
+  hasUserDragged.value = true;
   const rect = dockRef.value.getBoundingClientRect();
   const clamped = clampDockPosition(
     posX.value + dx,
@@ -935,7 +999,11 @@ function onWindowKeydown(event) {
 
 function onWindowResize() {
   if (!props.visible) return;
-  clampCurrentDockPosition();
+  if (!hasUserDragged.value) {
+    applyInitialPosition();
+  } else {
+    clampCurrentDockPosition();
+  }
   if (openMenu.value) {
     updateDropdownPosition();
     if (activeSubmenuId.value) {
@@ -960,7 +1028,21 @@ watch(
       return;
     }
     nextTick(() => {
-      clampCurrentDockPosition();
+      if (!hasUserDragged.value) {
+        applyInitialPosition();
+      } else {
+        clampCurrentDockPosition();
+      }
+    });
+  },
+);
+
+watch(
+  () => props.initialPosition,
+  () => {
+    hasUserDragged.value = false;
+    nextTick(() => {
+      applyInitialPosition();
     });
   },
 );
@@ -983,7 +1065,8 @@ onMounted(() => {
   window.addEventListener(STAGE_ACTION_EVENT, onStageActionStart);
   if (props.visible) {
     nextTick(() => {
-      clampCurrentDockPosition();
+      hasUserDragged.value = false;
+      applyInitialPosition();
     });
   }
 });
@@ -1010,6 +1093,9 @@ defineExpose({
   flex-direction: column;
   gap: 4px;
   padding: 4px;
+  width: 219px;
+  min-width: 219px;
+  max-width: min(219px, calc(100vw - 16px));
   background-color: #C0C0C0;
   color: var(--am-text-primary, #111111);
   font-family: var(--am-font-family, 'Chicago', 'Geneva', 'Charcoal', sans-serif);
@@ -1021,7 +1107,6 @@ defineExpose({
   box-shadow: var(--am-shadow-window, 3px 3px 0px rgba(0, 0, 0, 0.35));
   user-select: none;
   box-sizing: border-box;
-  max-width: calc(100vw - 16px);
 }
 
 .am-child-floating-dock.is-dragging {
@@ -1034,6 +1119,8 @@ defineExpose({
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+  width: 100%;
+  max-width: 100%;
   height: 26px;
   min-height: 26px;
   padding: 0 8px;
@@ -1045,6 +1132,7 @@ defineExpose({
   cursor: grab;
   touch-action: none;
   box-sizing: border-box;
+  overflow: hidden;
 }
 
 .am-cfb-titlebar:active {
@@ -1095,6 +1183,8 @@ defineExpose({
 }
 
 .am-cfb-titlebar-text {
+  flex: 1 1 auto;
+  min-width: 0;
   font-family: 'Chicago', 'Apple Chicago', 'Geneva', sans-serif;
   font-size: 16px;
   font-weight: normal;
