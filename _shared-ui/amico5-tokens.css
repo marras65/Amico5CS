@@ -137,14 +137,14 @@
 :root[data-ui-mode="adult"],
 .theme-pubcoderlike,
 .ui-mode-adult {
-  --am-bg-desktop: #181818;
-  --am-bg-stage-surround: #1E1E1E;
-  --am-bg-panel: #2B2B2B;
+  --am-bg-desktop: #232323;
+  --am-bg-stage-surround: #232323;
+  --am-bg-panel: #29292A;
   --am-bg-panel-alt: #232323;
-  --am-bg-control: #363636;
-  --am-bg-control-hover: #444444;
+  --am-bg-control: #2D2D30;
+  --am-bg-control-hover: #3A3A3E;
   --am-bg-control-active: #2563EB;
-  --am-bg-input: #1A1A1A;
+  --am-bg-input: #2D2D30;
 
   --am-tab-accent: #383838;
   --am-tab-accent-light: #4A4A4A;
@@ -152,9 +152,9 @@
   --am-selection-bg: #2D74DA;
   --am-selection-fg: #FFFFFF;
 
-  --am-border-outer: #454545;
-  --am-bevel-light: #454545;       /* Appiattisce i rilievi 3D in filetti 1px */
-  --am-bevel-dark: #454545;
+  --am-border-outer: #3E3E42;
+  --am-bevel-light: #3E3E42;       /* Appiattisce i rilievi 3D in filetti 1px */
+  --am-bevel-dark: #3E3E42;
   --am-radius-panel: 2px;
   --am-radius-control: 3px;
   --am-shadow-window: 0 8px 24px rgba(0, 0, 0, 0.55);
