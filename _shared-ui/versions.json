@@ -1,0 +1,16 @@
+{
+  "suite": "1.0.0",
+  "displayVersion": "1.0",
+  "format": "amico-5.0",
+  "license": "Freeware gratuito per scuole, docenti e studenti",
+  "offline": true,
+  "modules": {
+    "suite": "1.0.0",
+    "author": "1.0.0",
+    "paint": "1.0.0",
+    "sound": "1.0.0",
+    "motion": "1.0.0",
+    "map": "1.0.0",
+    "music": "1.0.0"
+  }
+}
