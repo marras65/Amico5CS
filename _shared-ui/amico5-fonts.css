@@ -1,0 +1,45 @@
+/* ==========================================================================
+   AMICO 5 CREATIVE SUITE — FONT CANONICI CONDIVISI (v1.0)
+   - Modalità Bambino (BeOS R5): Apple Chicago bitmap crisp senza antialiasing
+   - Modalità Adulto (PubCoder Dark): Sans-serif pulito (Chicago escluso)
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Chicago';
+  src:
+    url('./fonts/ChicagoKare-Regular.woff2') format('woff2'),
+    url('./fonts/ChicagoKare-Regular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Chicago';
+  src:
+    url('./fonts/ChicagoKare-Regular.woff2') format('woff2'),
+    url('./fonts/ChicagoKare-Regular.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Rendering nitido stile bitmap classico in UI Bambino */
+:root[data-ui-mode="child"],
+.theme-amico4like,
+.ui-mode-child {
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: grayscale;
+  font-smooth: never;
+  text-rendering: optimizeSpeed;
+}
+
+:root[data-ui-mode="adult"],
+.theme-pubcoderlike,
+.ui-mode-adult {
+  --a5-font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--am-font-family, 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
