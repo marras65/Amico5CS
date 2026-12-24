@@ -281,6 +281,13 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  // Safe-Zone (px): margini di sicurezza dai 4 bordi del viewport.
+  // safeMarginRight: portare a 72-84 se il host mostra il Dock NeXTSTEP destro.
+  safeMarginTop: { type: Number, default: 8 },
+  safeMarginLeft: { type: Number, default: 8 },
+  safeMarginRight: { type: Number, default: 8 },
+  safeMarginBottom: { type: Number, default: 8 },
+  snapThreshold: { type: Number, default: 12 },
   titleText: {
     type: String,
     default: '',
@@ -339,6 +346,12 @@ const toolsBtnRef = ref(null);
 
 const posX = ref(props.initialX);
 const posY = ref(props.initialY);
+const safeZone = computed(() => ({
+  top: props.safeMarginTop,
+  left: props.safeMarginLeft,
+  right: props.safeMarginRight,
+  bottom: props.safeMarginBottom,
+}));
 const hasUserDragged = ref(false);
 const isDragging = ref(false);
 const openMenu = ref(null); // 'file' | 'page' | 'tools' | null
@@ -408,17 +421,23 @@ const statusDotColor = computed(() => {
   return 'var(--am-app-dot-author, #FFD800)';
 });
 
+// `margin` puo essere un numero (uguale sui 4 lati) oppure { top, left, right, bottom } (Safe-Zone).
 function clampDockPosition(x, y, dockWidth, dockHeight, viewportWidth, viewportHeight, margin = VIEWPORT_MARGIN) {
   const safeW = Math.max(0, Number(dockWidth) || 0);
   const safeH = Math.max(0, Number(dockHeight) || 0);
   const vw = Math.max(0, Number(viewportWidth) || 0);
   const vh = Math.max(0, Number(viewportHeight) || 0);
-  const safeMargin = Math.max(0, Number(margin) || 0);
+  const isObj = margin !== null && typeof margin === 'object';
+  const pick = (key) => Math.max(0, Number(isObj ? margin[key] : margin) || 0);
+  const mTop = pick('top');
+  const mLeft = pick('left');
+  const mRight = pick('right');
+  const mBottom = pick('bottom');
 
-  const maxX = Math.max(0, vw - safeW - safeMargin);
-  const maxY = Math.max(0, vh - safeH - safeMargin);
-  const minX = Math.min(safeMargin, maxX);
-  const minY = Math.min(safeMargin, maxY);
+  const maxX = Math.max(0, vw - safeW - mRight);
+  const maxY = Math.max(0, vh - safeH - mBottom);
+  const minX = Math.min(mLeft, maxX);
+  const minY = Math.min(mTop, maxY);
 
   const rawX = Number.isFinite(x) ? x : minX;
   const rawY = Number.isFinite(y) ? y : minY;
@@ -426,6 +445,25 @@ function clampDockPosition(x, y, dockWidth, dockHeight, viewportWidth, viewportH
   return {
     x: Math.round(Math.min(Math.max(rawX, minX), maxX)),
     y: Math.round(Math.min(Math.max(rawY, minY), maxY)),
+  };
+}
+
+// Snap morbido: se la coordinata dista <= threshold da un bordo Safe-Zone, si aggancia al bordo.
+function snapDockPosition(x, y, dockWidth, dockHeight, viewportWidth, viewportHeight, margin = VIEWPORT_MARGIN, threshold = 12) {
+  const base = clampDockPosition(x, y, dockWidth, dockHeight, viewportWidth, viewportHeight, margin);
+  const edgeMin = clampDockPosition(-1e6, -1e6, dockWidth, dockHeight, viewportWidth, viewportHeight, margin);
+  const edgeMax = clampDockPosition(1e6, 1e6, dockWidth, dockHeight, viewportWidth, viewportHeight, margin);
+  const t = Math.max(0, Number(threshold) || 0);
+  const snapAxis = (v, lo, hi) => {
+    const dLo = Math.abs(v - lo);
+    const dHi = Math.abs(hi - v);
+    if (dLo <= t && dLo <= dHi) return lo;
+    if (dHi <= t) return hi;
+    return v;
+  };
+  return {
+    x: snapAxis(base.x, edgeMin.x, edgeMax.x),
+    y: snapAxis(base.y, edgeMin.y, edgeMax.y),
   };
 }
 
@@ -462,7 +500,7 @@ function computeInitialCoords() {
     el && el.offsetHeight > 0 ? el.offsetHeight : 96,
     window.innerWidth,
     window.innerHeight,
-    0,
+    safeZone.value,
   );
 }
 
@@ -687,6 +725,7 @@ function clampCurrentDockPosition() {
     rect.height,
     window.innerWidth,
     window.innerHeight,
+    safeZone.value,
   );
   posX.value = clamped.x;
   posY.value = clamped.y;
@@ -947,6 +986,7 @@ function onDragPointerMove(event) {
     dragState.height,
     window.innerWidth,
     window.innerHeight,
+    safeZone.value,
   );
   posX.value = clamped.x;
   posY.value = clamped.y;
@@ -958,6 +998,27 @@ function onDragPointerMove(event) {
 }
 
 function onDragPointerUp() {
+  if (dragState && typeof window !== 'undefined') {
+    const snapped = snapDockPosition(
+      posX.value,
+      posY.value,
+      dragState.width,
+      dragState.height,
+      window.innerWidth,
+      window.innerHeight,
+      safeZone.value,
+      props.snapThreshold,
+    );
+    if (snapped.x !== posX.value || snapped.y !== posY.value) {
+      posX.value = snapped.x;
+      posY.value = snapped.y;
+      if (openMenu.value) {
+        nextTick(() => {
+          updateDropdownPosition();
+        });
+      }
+    }
+  }
   dragState = null;
   isDragging.value = false;
   window.removeEventListener('pointermove', onDragPointerMove);
@@ -986,6 +1047,7 @@ function onHandleKeydown(event) {
     rect.height,
     window.innerWidth,
     window.innerHeight,
+    safeZone.value,
   );
   posX.value = clamped.x;
   posY.value = clamped.y;

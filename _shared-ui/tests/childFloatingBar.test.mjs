@@ -290,3 +290,55 @@ describe('ChildFloatingBar.vue — Posizione iniziale per modulo (initialPositio
     assert.equal(down.direction, 'down');
   });
 });
+
+describe('ChildFloatingBar.vue — Safe-Zone e snap morbido (Fase 1.uib.002)', () => {
+  const clampSrc = extractFunction(scriptBlock, 'clampDockPosition');
+  const snapSrc = extractFunction(scriptBlock, 'snapDockPosition');
+  const { clampDockPosition, snapDockPosition } = new Function(
+    'VIEWPORT_MARGIN',
+    `${clampSrc}; ${snapSrc}; return { clampDockPosition, snapDockPosition };`,
+  )(8);
+
+  const zone = { top: 8, left: 8, right: 84, bottom: 8 };
+
+  it('dichiara le props Safe-Zone con default sicuri', () => {
+    assert.match(scriptBlock, /safeMarginTop:\s*\{\s*type:\s*Number,\s*default:\s*8\s*\}/);
+    assert.match(scriptBlock, /safeMarginLeft:\s*\{\s*type:\s*Number,\s*default:\s*8\s*\}/);
+    assert.match(scriptBlock, /safeMarginRight:\s*\{\s*type:\s*Number,\s*default:\s*8\s*\}/);
+    assert.match(scriptBlock, /safeMarginBottom:\s*\{\s*type:\s*Number,\s*default:\s*8\s*\}/);
+    assert.match(scriptBlock, /snapThreshold:\s*\{\s*type:\s*Number,\s*default:\s*12\s*\}/);
+  });
+
+  it('rispetta i 4 margini Safe-Zone, incluso safeMarginRight per il Dock NeXTSTEP', () => {
+    assert.deepEqual(clampDockPosition(-500, -500, 220, 84, 1280, 720, zone), { x: 8, y: 8 });
+    // maxX = 1280 - 220 - 84 = 976 ; maxY = 720 - 84 - 8 = 628
+    assert.deepEqual(clampDockPosition(5000, 5000, 220, 84, 1280, 720, zone), { x: 976, y: 628 });
+    // La modalita numerica resta retrocompatibile
+    assert.deepEqual(clampDockPosition(5000, 5000, 220, 84, 1280, 720, 8), { x: 1052, y: 628 });
+  });
+
+  it('usa la Safe-Zone nel clamping iniziale, drag, tastiera e resize', () => {
+    assert.match(scriptBlock, /const safeZone = computed\(/);
+    const uses = scriptBlock.match(/safeZone\.value/g) || [];
+    assert.ok(uses.length >= 5, `safeZone.value atteso in >=5 punti, trovato ${uses.length}`);
+    const initial = extractFunction(scriptBlock, 'computeInitialCoords');
+    assert.match(initial, /safeZone\.value/);
+  });
+
+  it('snap morbido: aggancia ai bordi entro snapThreshold e non oltre', () => {
+    assert.deepEqual(snapDockPosition(15, 17, 220, 84, 1280, 720, zone, 12), { x: 8, y: 8 });
+    assert.deepEqual(snapDockPosition(970, 620, 220, 84, 1280, 720, zone, 12), { x: 976, y: 628 });
+    // oltre la soglia: nessun aggancio
+    assert.deepEqual(snapDockPosition(30, 100, 220, 84, 1280, 720, zone, 12), { x: 30, y: 100 });
+    // soglia 0: solo coordinate gia sul bordo
+    assert.deepEqual(snapDockPosition(9, 9, 220, 84, 1280, 720, zone, 0), { x: 9, y: 9 });
+  });
+
+  it('applica lo snap su pointerup e mantiene hasUserDragged / initialPosition', () => {
+    const up = extractFunction(scriptBlock, 'onDragPointerUp');
+    assert.match(up, /snapDockPosition\(/);
+    assert.match(up, /props\.snapThreshold/);
+    assert.match(scriptBlock, /initialPosition:\s*\{/);
+    assert.match(extractFunction(scriptBlock, 'onDragPointerDown'), /hasUserDragged\.value = true/);
+  });
+});
