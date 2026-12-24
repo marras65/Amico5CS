@@ -342,3 +342,56 @@ describe('ChildFloatingBar.vue — Safe-Zone e snap morbido (Fase 1.uib.002)', (
     assert.match(extractFunction(scriptBlock, 'onDragPointerDown'), /hasUserDragged\.value = true/);
   });
 });
+
+describe('ChildFloatingBar.vue — Tendine viewport-aware (Fase 1.uib.003)', () => {
+  const clampSrc = extractFunction(scriptBlock, 'clampDropdownPosition');
+  const clampDropdown = new Function('VIEWPORT_MARGIN', `${clampSrc}; return clampDropdownPosition;`)(8);
+  const trig = (bar) => ({ left: bar.left, top: bar.top, bottom: bar.bottom });
+
+  it('contiene il calcolo di flip verticale (openUpward) su meta viewport e spazio disponibile', () => {
+    assert.match(clampSrc, /let openUpward = anchorTop >= vh \* 0\.52/);
+    assert.match(clampSrc, /spaceBelow/);
+    assert.match(clampSrc, /spaceAbove/);
+  });
+
+  it('plancia in alto: apre verso il basso; in basso: verso l alto', () => {
+    const top = { top: 14, bottom: 110, left: 16, right: 356 };
+    const bottom = { top: 600, bottom: 696, left: 16, right: 356 };
+    assert.equal(clampDropdown(trig(top), 240, 300, 1280, 720, 8, top).direction, 'down');
+    assert.equal(clampDropdown(trig(bottom), 240, 300, 1280, 720, 8, bottom).direction, 'up');
+  });
+
+  it('inverte se la tendina non entra nel lato preferito ma entra nell altro', () => {
+    // Plancia poco sopra la meta (anchor 300 < 374): sotto restano ~300px, sopra ~290: tendina 600 non entra, vince il lato piu ampio
+    const bar = { top: 330, bottom: 360, left: 16, right: 356 };
+    const r = clampDropdown(trig(bar), 240, 600, 1280, 720, 8, bar);
+    assert.equal(r.direction, 'down');
+    // Plancia in alto ma viewport bassissimo (LIM/finestra ridotta): meno spazio sotto che sopra
+    const low = { top: 200, bottom: 400, left: 16, right: 356 };
+    const f = clampDropdown(trig(low), 240, 300, 1280, 500, 8, low);
+    assert.equal(f.direction, 'up');
+  });
+
+  it('non esce mai dal viewport (sinistra/destra/alto/basso) su 1280x720', () => {
+    const cases = [
+      { top: 14, bottom: 110, left: -50, right: 290 },
+      { top: 14, bottom: 110, left: 1200, right: 1540 },
+      { top: 620, bottom: 716, left: 1100, right: 1440 },
+      { top: 2, bottom: 40, left: 0, right: 300 },
+    ];
+    for (const bar of cases) {
+      const r = clampDropdown(trig(bar), 240, 500, 1280, 720, 8, bar);
+      assert.ok(r.left >= 8, `left ${r.left}`);
+      assert.ok(r.right <= 1280 - 8, `right ${r.right}`);
+      assert.ok(r.top >= 8, `top ${r.top}`);
+      assert.ok(r.top + r.height <= 720 - 8 + 1, `bottom ${r.top + r.height}`);
+    }
+  });
+
+  it('riposiziona la tendina dopo drag, snap e resize', () => {
+    assert.match(extractFunction(scriptBlock, 'onDragPointerMove'), /updateDropdownPosition\(\)/);
+    assert.match(extractFunction(scriptBlock, 'onDragPointerUp'), /updateDropdownPosition\(\)/);
+    assert.match(extractFunction(scriptBlock, 'clampCurrentDockPosition'), /updateDropdownPosition\(\)/);
+    assert.match(extractFunction(scriptBlock, 'onWindowResize'), /clampCurrentDockPosition\(\)/);
+  });
+});

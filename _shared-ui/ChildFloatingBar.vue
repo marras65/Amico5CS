@@ -540,7 +540,10 @@ function clampDropdownPosition(
 
   const spaceBelow = Math.max(0, vh - anchorBottom - gap - safeMargin);
   const spaceAbove = Math.max(0, anchorTop - gap - safeMargin);
-  const openUpward = anchorTop >= vh * 0.52;
+  // Flip viewport-aware: metà viewport come regola base, poi inversione se lo spazio non basta.
+  let openUpward = anchorTop >= vh * 0.52;
+  if (!openUpward && mh > spaceBelow && spaceAbove > spaceBelow) openUpward = true;
+  else if (openUpward && mh > spaceAbove && spaceBelow > spaceAbove) openUpward = false;
 
   let top;
   let bottom = null;
