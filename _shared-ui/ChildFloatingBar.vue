@@ -20,7 +20,16 @@
       @pointerdown="onDragPointerDown"
       @keydown="onHandleKeydown"
     >
-      <span v-if="!isAuthorBar" class="am-cfb-studio-left-icon" aria-hidden="true"></span>
+      <button
+        type="button"
+        class="am-cfb-studio-left-icon"
+        data-cfb-close
+        title="Chiudi il pannello aperto"
+        aria-label="Chiudi il pannello aperto"
+        @pointerdown.stop
+        @keydown.stop
+        @click.stop="closeActiveDrawer"
+      ></button>
 
       <span class="am-cfb-titlebar-center">
         <span class="am-cfb-titlebar-text" data-cfb-titlebar-text>{{ resolvedTitlebarText }}</span>
@@ -268,6 +277,10 @@ const props = defineProps({
     type: String,
     default: 'AMICO',
   },
+  appDotColor: {
+    type: String,
+    default: '',
+  },
   titleText: {
     type: String,
     default: '',
@@ -385,6 +398,7 @@ const resolvedTitlebarText = computed(() => {
 });
 
 const statusDotColor = computed(() => {
+  if (props.appDotColor && String(props.appDotColor).trim()) return String(props.appDotColor).trim();
   const key = normalizedModuleKey.value;
   if (key.includes('PAINT')) return 'var(--am-app-dot-paint, #FF0000)';
   if (key.includes('SOUND')) return 'var(--am-app-dot-sound, #800080)';
@@ -1140,8 +1154,8 @@ defineExpose({
 }
 
 .am-cfb-titlebar.is-author-bar {
-  background: linear-gradient(90deg, #000080 0%, #0066CC 100%);
-  color: #FFFFFF;
+  background: #FFD800;
+  color: #111111;
 }
 
 .am-cfb-titlebar.is-studio-bar {
@@ -1162,13 +1176,34 @@ defineExpose({
   pointer-events: none;
 }
 
+/* Quadratino chiusura BeOS: 12x12 visibile, area hit 24x24 */
 .am-cfb-studio-left-icon {
-  width: 13px;
-  height: 13px;
+  position: relative;
+  width: 12px;
+  height: 12px;
+  min-width: 12px;
+  padding: 0;
+  margin: 0;
   background-color: #FFD800;
   border: 1px solid #1A1A1A;
   box-shadow: inset 1px 1px 0 #FFF394, inset -1px -1px 0 #8A7300;
+  box-sizing: border-box;
   flex-shrink: 0;
+  cursor: pointer;
+}
+
+.am-cfb-studio-left-icon::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+}
+
+.am-cfb-studio-left-icon:active {
+  background-color: #8A7300;
 }
 
 .am-cfb-titlebar-center {
@@ -1186,7 +1221,7 @@ defineExpose({
   flex: 1 1 auto;
   min-width: 0;
   font-family: 'Chicago', 'Apple Chicago', 'Geneva', sans-serif;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: normal;
   font-synthesis: none;
   letter-spacing: 0.5px;
@@ -1198,11 +1233,11 @@ defineExpose({
 }
 
 .am-cfb-status-dot {
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
   margin-left: auto;
   border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(0, 0, 0, 0.45);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4);
   flex-shrink: 0;
 }

@@ -92,11 +92,16 @@ describe('ChildFloatingBar.vue — Barra Titolo Senza Testi & 4 Bottoni Quadrati
     assert.match(styleBlock, /\.am-cfb-titlebar\s*\{[\s\S]*?font-family:\s*'Chicago'/);
     assert.match(styleBlock, /\.am-cfb-titlebar\s*\{[\s\S]*?font-synthesis:\s*none;/);
     assert.match(styleBlock, /\.am-cfb-titlebar-center\s*\{[\s\S]*?justify-content:\s*flex-start;/);
-    assert.match(styleBlock, /\.am-cfb-titlebar-text\s*\{[\s\S]*?font-size:\s*16px;[\s\S]*?font-weight:\s*normal;[\s\S]*?font-synthesis:\s*none;/);
-    assert.match(styleBlock, /\.am-cfb-status-dot\s*\{[\s\S]*?width:\s*12px;[\s\S]*?height:\s*12px;[\s\S]*?margin-left:\s*auto;/);
+    assert.match(styleBlock, /\.am-cfb-titlebar-text\s*\{[\s\S]*?font-size:\s*13px;[\s\S]*?font-weight:\s*normal;[\s\S]*?font-synthesis:\s*none;/);
+    assert.match(styleBlock, /\.am-cfb-status-dot\s*\{[\s\S]*?width:\s*10px;[\s\S]*?height:\s*10px;[\s\S]*?margin-left:\s*auto;/);
 
     // Author blu sfumato (#000080 -> #0066CC) con testo bianco e fallback Comandi — Pag. 1 di 1
-    assert.match(styleBlock, /\.am-cfb-titlebar\.is-author-bar\s*\{[\s\S]*?#000080[\s\S]*?#0066CC[\s\S]*?color:\s*#FFFFFF;/i);
+    assert.match(styleBlock, /\.am-cfb-titlebar\.is-author-bar\s*\{[\s\S]*?background:\s*#FFD800;[\s\S]*?color:\s*#111111;/i);
+    // Fase 1.uib.001: quadratino chiusura 12x12 con area hit 24x24 e prop appDotColor
+    assert.match(titlebarSection, /data-cfb-close/);
+    assert.match(styleBlock, /\.am-cfb-studio-left-icon\s*\{[\s\S]*?width:\s*12px;[\s\S]*?height:\s*12px;/);
+    assert.match(styleBlock, /\.am-cfb-studio-left-icon::before\s*\{[\s\S]*?width:\s*24px;[\s\S]*?height:\s*24px;/);
+    assert.match(scriptBlock, /appDotColor/);
     assert.match(scriptBlock, /return 'Comandi — Pag\. 1 di 1'/);
 
     // Studio giallo BeOS (#FFD800) con titoli e token pallino dedicati
