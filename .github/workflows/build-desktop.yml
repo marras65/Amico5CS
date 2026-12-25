@@ -59,3 +59,14 @@ jobs:
             amico5-desktop/dist/*.deb
           if-no-files-found: error
 
+      - name: Publish to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            amico5-desktop/dist/*.exe
+            amico5-desktop/dist/*.dmg
+            amico5-desktop/dist/*.AppImage
+            amico5-desktop/dist/*.deb
+          generate_release_notes: true
+

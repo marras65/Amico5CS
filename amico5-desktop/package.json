@@ -1,7 +1,7 @@
 {
   "name": "amico5-desktop",
   "productName": "Amico 5 Creative Suite",
-  "version": "0.9.00",
+  "version": "1.0.0",
   "author": "Amico 5",
   "description": "Wrapper desktop Electron multipiattaforma per Amico 5 Creative Suite (Windows / macOS / Linux)",
   "main": "main.js",
