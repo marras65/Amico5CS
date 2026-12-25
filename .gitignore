@@ -1,4 +1,5 @@
 amico5-*/
+!amico5-desktop/
 node_modules/
 dist/
 *.log

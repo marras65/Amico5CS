@@ -1,0 +1,60 @@
+name: Build Amico 5 Desktop (Win / macOS / Linux)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch: # Permette anche l'avvio manuale dalla scheda Actions di GitHub
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        working-directory: amico5-desktop
+        run: npm install
+
+      - name: Build Windows (NSIS + Portable)
+        if: matrix.os == 'windows-latest'
+        working-directory: amico5-desktop
+        run: npx electron-builder --win nsis portable --publish never
+
+      - name: Build macOS (DMG)
+        if: matrix.os == 'macos-latest'
+        working-directory: amico5-desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: npx electron-builder --mac dmg --publish never
+
+      - name: Build Linux (AppImage + deb)
+        if: matrix.os == 'ubuntu-latest'
+        working-directory: amico5-desktop
+        run: npx electron-builder --linux AppImage deb --publish never
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: amico5-desktop-${{ matrix.os }}
+          path: |
+            amico5-desktop/dist/*.exe
+            amico5-desktop/dist/*.dmg
+            amico5-desktop/dist/*.AppImage
+            amico5-desktop/dist/*.deb
+          if-no-files-found: error

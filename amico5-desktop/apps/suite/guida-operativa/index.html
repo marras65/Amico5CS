@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AMICO 5 — Guida Operativa Interattiva (70 Schede BeOS)</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <div class="beos-desktop-shell">
+    <!-- FINESTRA PRINCIPALE BEOS R5 -->
+    <div class="beos-window">
+      <div class="beos-tab-row">
+        <div class="beos-yellow-tab">
+          <img src="../_shared-ui/icons/beos/BeOS_Help_book_red-128X128.png" alt="" class="tab-icon" />
+          <span>AMICO 5 — GUIDA OPERATIVA INTERATTIVA</span>
+        </div>
+        <div class="beos-tab-meta" id="bundle-counter-badge">70 Schede</div>
+      </div>
+
+      <header class="beos-titlebar-gradient">
+        <div class="titlebar-left">
+          <strong>Manuale Illustrato per Esploratori &amp; Docenti</strong>
+          <span class="titlebar-sub">100% Offline • Ambiente Didattico Amico 5</span>
+        </div>
+        <div class="titlebar-actions">
+          <div class="mode-switcher" role="group" aria-label="Modalita consultazione">
+            <button type="button" id="btn-mode-child" class="beos-btn is-active">Bambino</button>
+            <button type="button" id="btn-mode-teacher" class="beos-btn">Docente / LIM</button>
+          </div>
+          <button type="button" id="btn-print-card" class="beos-btn beos-btn-yellow">
+            Versione Stampabile A4 / Stampa Scheda
+          </button>
+        </div>
+      </header>
+
+      <!-- BARRA FILTRI MODULI + RICERCA ISTANTANEA -->
+      <section class="beos-toolbar" aria-label="Filtri e ricerca schede">
+        <div class="module-filters" id="module-filters"></div>
+        <div class="search-box">
+          <label for="search-input" class="search-label">Cerca ID / parola:</label>
+          <input
+            id="search-input"
+            type="search"
+            class="beos-input"
+            placeholder="Es. Pt009.01, Gomma, Quiz, MIDI..."
+            autocomplete="off"
+          />
+        </div>
+      </section>
+
+      <!-- CORPO PRINCIPALE: ELENCO SCHEDE + SCHEDA ATTIVA -->
+      <div class="beos-main-split">
+        <aside class="beos-sidebar" aria-label="Elenco schede tutorial">
+          <div class="sidebar-header">
+            <span>SCHEDE (<span id="filtered-count">0</span>)</span>
+          </div>
+          <ul class="cards-list" id="cards-list"></ul>
+        </aside>
+
+        <main class="beos-content" id="card-viewer" aria-live="polite"></main>
+      </div>
+    </div>
+  </div>
+
+  <!-- AREA NASCOSTA DI STAMPA A4 FRONTE/RETRO (2 FACCIATE ESATTE) -->
+  <div id="print-a4-sheet" class="print-a4-only" aria-hidden="true"></div>
+
+  <!-- BUNDLE OFFLINE COMPATIBILE file:/// -->
+  <script src="data/tutorials-bundle.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+{
+  "name": "amico5-desktop",
+  "productName": "Amico 5 Creative Suite",
+  "version": "0.9.00",
+  "author": "Amico 5",
+  "description": "Wrapper desktop Electron multipiattaforma per Amico 5 Creative Suite (Windows / macOS / Linux)",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "sync-apps": "node scripts/sync-apps.mjs",
+    "start": "node scripts/sync-apps.mjs && electron .",
+    "build:win": "node scripts/sync-apps.mjs && electron-builder --win nsis portable",
+    "build:mac": "node scripts/sync-apps.mjs && electron-builder --mac dmg",
+    "build:linux": "node scripts/sync-apps.mjs && electron-builder --linux AppImage deb"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "it.amico5.creativesuite",
+    "productName": "Amico 5 Creative Suite",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "server.js",
+      "package.json",
+      "apps/**/*",
+      "build/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "category": "public.app-category.education",
+      "target": [
+        "dmg"
+      ],
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Amico 5 Creative Suite richiede l'accesso al microfono per registrare audio in Sound Studio e Music Studio."
+      }
+    },
+    "linux": {
+      "category": "Education",
+      "target": [
+        "AppImage",
+        "deb"
+      ]
+    }
+  }
+}
