@@ -58,3 +58,4 @@ jobs:
             amico5-desktop/dist/*.AppImage
             amico5-desktop/dist/*.deb
           if-no-files-found: error
+
