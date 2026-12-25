@@ -4,7 +4,7 @@ on:
   push:
     tags:
       - 'v*'
-  workflow_dispatch: # Permette anche l'avvio manuale dalla scheda Actions di GitHub
+  workflow_dispatch:
 
 permissions:
   contents: write
